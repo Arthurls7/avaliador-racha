@@ -305,18 +305,23 @@ class EvolucaoTest(SimpleTestCase):
         self.assertEqual((sem_nota_agora["atual"], sem_nota_agora["vs_semana"]), (None, None))
         self.assertEqual(sem_nota_agora["melhor"]["quando"], "semana de 05/11")
 
-    def test_tendencia(self):
-        t = evolucao.tendencia(self.pontos())
-        # 1º no alto (y = 3), último embaixo (y = 19), pela posição relativa de cada semana; números com ponto
-        self.assertEqual(t["d"], "M3.0,3.0 L28.0,19.0 L53.0,3.0")
-        self.assertEqual((t["x"], t["y"]), ("53.0", "3.0"))
-        self.assertEqual(t["rotulo"], "Posições: 1º (05/11), 3º (12/11), 1º (agora)")
-        self.assertIsNone(evolucao.tendencia(self.pontos()[:1]))
-        self.assertIn("3.0", evolucao.tendencia(evolucao.trajetoria("b", self.SEMANAS))["d"])  # semana com 1 pessoa
-        # só as últimas semanas
-        dez = [{"rotulo": str(i), "posicao": i, "total": 10, "fechada": True} for i in range(1, 11)]
-        self.assertTrue(evolucao.tendencia(dez)["rotulo"].startswith("Posições: 3º (3), 4º (4)"))
-
+    def test_forma(self):
+        f = evolucao.forma(self.pontos())
+        # 1º -> 3º -> 1º: caiu 2 e subiu 2; o resto fica vazio, à esquerda (a mais recente vem à direita)
+        self.assertEqual([p["simbolo"] for p in f["passos"]], ["", "", "", "▼", "▲"])
+        self.assertEqual([p["tipo"] for p in f["passos"]], ["vazio", "vazio", "vazio", "desce", "sobe"])
+        self.assertEqual(f["passos"][-1]["titulo"], "Agora: subiu 2 (3º → 1º)")
+        self.assertEqual(f["rotulo"], "Últimas semanas: Semana de 12/11: caiu 2 (1º → 3º); Agora: subiu 2 (3º → 1º)")
+        manteve = evolucao.forma(evolucao.trajetoria("b", self.SEMANAS))  # 2º, 1º, 1º
+        self.assertEqual(manteve["passos"][-1], {"tipo": "igual", "simbolo": "=", "titulo": "Semana de 19/11: manteve o 1º"})
+        # um ponto só: nada para comparar
+        sozinho = evolucao.forma(self.pontos()[:1])
+        self.assertEqual({p["tipo"] for p in sozinho["passos"]}, {"vazio"})
+        self.assertEqual(sozinho["rotulo"], "Ainda sem semana anterior para comparar")
+        # só as últimas 5
+        dez = [{"rotulo": str(i), "posicao": 11 - i, "total": 10, "fechada": True} for i in range(1, 11)]
+        self.assertEqual([p["simbolo"] for p in evolucao.forma(dez)["passos"]], ["▲"] * 5)
+        self.assertEqual(evolucao.forma(dez)["passos"][0]["titulo"], "Semana de 6: subiu 1 (6º → 5º)")
 
 class FluxoTest(SimpleTestCase):
     def setUp(self):
@@ -885,11 +890,13 @@ class FluxoTest(SimpleTestCase):
         self.assertContains(resposta, "Era 3º na semana de 26/11")
         for escondido in ["10,00", "3,00", "+7,00"]:
             self.assertNotContains(resposta, escondido)
-        # no ranking, cada linha leva ao perfil e mostra a tendência (só posições)
+        # no ranking, cada linha leva ao perfil e mostra as últimas semanas (só posições)
         resposta = self.client.get(reverse("votacao:ranking"))
         for pid in ["ana", "bruno", "caio", "davi"]:
             self.assertContains(resposta, f'href="{reverse("votacao:perfil", args=[pid])}"')
-        self.assertContains(resposta, 'aria-label="Posições: 2º (26/11), 4º (agora)"')  # o Caio, fora do pódio
+        self.assertContains(resposta, "Últimas 5")
+        self.assertContains(resposta, '<span class="passo desce" title="Agora: caiu 2 (2º → 4º)">▼</span>')  # o Caio
+        self.assertContains(resposta, 'aria-label="Últimas semanas: Agora: caiu 2 (2º → 4º)"')
 
     def test_perfil_sem_nota_e_fora_do_cadastro(self):
         resposta = self.perfil("ana")
@@ -899,6 +906,39 @@ class FluxoTest(SimpleTestCase):
         self.assertRedirects(self.perfil("ninguem"), reverse("votacao:ranking"))
         arm.definir_ativo("ana", False)
         self.assertRedirects(self.perfil("ana"), reverse("votacao:ranking"))
+
+    def test_aba_perfil(self):
+        arm.salvar_avaliacao("ana", {"escala": 10, "notas": {"bruno": 9, "caio": 6, "davi": 3}})
+        arm.salvar_avaliacao("bruno", {"escala": 10, "notas": {"ana": 7}})
+        # ninguém conectado: a aba leva a "Meu perfil", que pede para tocar em você e entrar com a senha
+        resposta = self.client.get(reverse("votacao:ranking"))
+        self.assertContains(resposta, f'href="{reverse("votacao:meu_perfil")}"')
+        self.assertNotContains(resposta, '<span class="etiqueta-voce">')
+        resposta = self.client.get(reverse("votacao:meu_perfil"))
+        self.assertContains(resposta, "Toque em você")
+        self.assertContains(resposta, reverse("votacao:entrar", args=["caio"]) + "?para=perfil")
+        self.assertContains(resposta, 'aria-current="page"><svg class="icone" aria-hidden="true"><use href="#i-perfil"/>')
+        # conectado: a aba mostra a sua foto e abre direto o seu perfil; no ranking, a sua linha fica marcada
+        self.logar("caio")
+        destino = reverse("votacao:perfil", args=["caio"])
+        self.assertRedirects(self.client.get(reverse("votacao:meu_perfil")), destino)
+        resposta = self.client.get(reverse("votacao:ranking"))
+        self.assertContains(resposta, f'<a href="{destino}" class="">')
+        self.assertContains(resposta, 'class="avatar na-aba"')
+        self.assertContains(resposta, '<span class="etiqueta-voce">Você</span>', count=1)
+        self.assertContains(resposta, 'class="degrau p3 voce"')  # Caio, 3º: no pódio
+        # no próprio perfil a aba Perfil fica marcada; no dos outros, a do Ranking
+        self.assertContains(self.client.get(destino), f'<a href="{destino}" class="ativa" aria-current="page">')
+        resposta = self.perfil("ana")
+        self.assertContains(resposta, f'<a href="{reverse("votacao:ranking")}" class="ativa" aria-current="page">')
+
+    def test_ultimas_5_so_com_historico(self):
+        arm.salvar_avaliacao("ana", {"escala": 10, "notas": {"bruno": 9, "caio": 6, "davi": 3}})
+        arm.salvar_avaliacao("bruno", {"escala": 10, "notas": {"ana": 7}})
+        resposta = self.client.get(reverse("votacao:ranking"))  # nenhuma semana fechada: nada para comparar
+        self.assertContains(resposta, "cartao tabela sem-forma")
+        self.assertNotContains(resposta, "Últimas 5")
+        self.assertNotContains(resposta, 'class="forma"')
 
     def test_entrar_para_ver_o_perfil(self):
         url = reverse("votacao:entrar", args=["ana"]) + "?para=perfil"

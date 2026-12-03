@@ -10,6 +10,7 @@ urlpatterns = [
     path("linhas/trocar/", views.sugerir_troca, name="sugerir_troca"),
     path("ranking/", views.ver_ranking, name="ranking"),
     path("jogador/<slug:pessoa_id>/", views.perfil, name="perfil"),
+    path("eu/", views.meu_perfil, name="meu_perfil"),
     path("avaliar/<slug:pessoa_id>/", views.avaliar, name="avaliar"),
     path("avaliar/<slug:pessoa_id>/entrar/", views.entrar, name="entrar"),
     path("sair/", views.sair_jogador, name="sair_jogador"),

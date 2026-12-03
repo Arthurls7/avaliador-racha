@@ -270,9 +270,9 @@ def _classificacao():
     extras = destaques(com_nota, votaram, semanas, dadas, avaliaram)
     ranking = [{"posicao": i, "medalha": MEDALHAS.get(i, ""), "pessoa": linha["pessoa"], **extras[linha["id"]]}
                for i, linha in enumerate(com_nota, start=1)]
-    for r in ranking:  # a coluna "Tendência": só posições
+    for r in ranking:  # a coluna "Últimas 5": só posições
         atual = {"posicao": r["posicao"], "total": len(ranking)}
-        r["tendencia"] = evolucao.tendencia(evolucao.trajetoria(r["pessoa"]["id"], semanas, atual))
+        r["forma"] = evolucao.forma(evolucao.trajetoria(r["pessoa"]["id"], semanas, atual))
     return {"todos": todos, "linhas": linhas, "ranking": ranking, "votaram": votaram, "semanas": semanas}
 
 
@@ -280,12 +280,16 @@ def ver_ranking(request):
     """Pódio, tabela por zonas e tags; a média de cada um não aparece. Empates já vêm desfeitos por resultados()."""
     c = _classificacao()
     todos, linhas, semanas, votaram = c["todos"], c["linhas"], c["semanas"], c["votaram"]
+    eu = _conectado(request)
+    for r in c["ranking"]:  # quem está conectado neste celular se acha rápido na tabela
+        r["voce"] = bool(eu) and r["pessoa"]["id"] == eu["id"]
     secoes = _secoes_do_ranking(c["ranking"])
     podio = secoes["podio"]
     return render(request, "votacao/ranking.html", {
         **secoes,
         "podio": [podio[i] for i in (1, 0, 2) if i < len(podio)],  # 2º, 1º, 3º, como num pódio de verdade
         "sem_nota": [linha["pessoa"] for linha in linhas if linha["nota"] is None],
+        "tem_historico": bool(semanas),  # sem semana fechada, a coluna "Últimas 5" ainda não tem o que mostrar
         "progresso": _progresso([{"avaliou": p["id"] in votaram} for p in todos]),
         "semanas_anteriores": [{
             "dia": _dia(semana),
@@ -331,8 +335,16 @@ def perfil(request, pessoa_id):
         "qtd": linha["qtd"],
         "grafico": grafico,
         "tabela": tabela,
-        "aba": "ranking",
+        "aba": "perfil" if e_voce else "ranking",
     })
+
+
+def meu_perfil(request):
+    """A aba Perfil: o perfil de quem está conectado neste celular; senão, escolher quem é e entrar com a senha."""
+    eu = _conectado(request)
+    if eu:
+        return redirect("votacao:perfil", eu["id"])
+    return render(request, "votacao/meu_perfil.html", {"pessoas": _por_nome([_visual(p) for p in arm.ativos()])})
 
 
 def entrar(request, pessoa_id):
@@ -376,7 +388,7 @@ def entrar(request, pessoa_id):
         "objetivo": ("para sugerir troca de linha" if para_trocar else "para ver a sua média" if para_perfil
                      else "para dar e ver as suas notas"),
         "voltar": destino if para_trocar or para_perfil else reverse("votacao:inicio"),
-        "aba": "linhas" if para_trocar else "ranking" if para_perfil else "avaliar",
+        "aba": "linhas" if para_trocar else "perfil" if para_perfil else "avaliar",
     })
 
 

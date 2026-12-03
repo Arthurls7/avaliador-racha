@@ -1,7 +1,9 @@
-<nav class="menu" aria-label="Menu">
+{% load racha %}{% jogador_conectado as eu %}<nav class="menu" aria-label="Menu">
   <a href="{% url 'votacao:inicio' %}" class="{% if aba == 'avaliar' %}ativa{% endif %}"{% if aba == 'avaliar' %} aria-current="page"{% endif %}><svg class="icone" aria-hidden="true"><use href="#i-avaliar"/></svg><span>Avaliar</span></a>
   <a href="{% url 'votacao:linhas' %}" class="{% if aba == 'linhas' %}ativa{% endif %}"{% if aba == 'linhas' %} aria-current="page"{% endif %}><svg class="icone" aria-hidden="true"><use href="#i-linhas"/></svg><span>Linhas</span></a>
   <a href="{% url 'votacao:ranking' %}" class="{% if aba == 'ranking' %}ativa{% endif %}"{% if aba == 'ranking' %} aria-current="page"{% endif %}><svg class="icone" aria-hidden="true"><use href="#i-ranking"/></svg><span>Ranking</span></a>
+  {# conectado neste celular: a aba mostra a sua foto e abre direto o seu perfil #}
+  <a href="{% if eu %}{% url 'votacao:perfil' eu.id %}{% else %}{% url 'votacao:meu_perfil' %}{% endif %}" class="{% if aba == 'perfil' %}ativa{% endif %}"{% if aba == 'perfil' %} aria-current="page"{% endif %}>{% if eu %}{% include "votacao/_avatar.html" with p=eu tamanho="na-aba" %}{% else %}<svg class="icone" aria-hidden="true"><use href="#i-perfil"/></svg>{% endif %}<span>Perfil</span></a>
 </nav>
 <div class="acoes-topo">
   <a class="botao-topo" href="{% url 'votacao:painel' %}" title="Área do organizador" aria-label="Área do organizador"><svg class="icone" aria-hidden="true"><use href="#i-cadeado"/></svg></a>

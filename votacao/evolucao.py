@@ -1,4 +1,4 @@
-"""Evolução de cada um ao longo das semanas: o que o perfil e a coluna "Tendência" do ranking mostram.
+"""Evolução de cada um ao longo das semanas: o que o perfil e a coluna "Últimas 5" do ranking mostram.
 
 A trajetória de uma pessoa tem um ponto por semana fechada em que ela teve nota (posição, média e quantas notas
 recebeu, como ficou guardado no histórico) e, no fim, o ponto de agora (a semana em andamento), se ela tem nota.
@@ -11,7 +11,7 @@ from datetime import datetime
 
 from .notas import formatar
 
-PONTOS_NA_TENDENCIA = 8  # quantas semanas o mini gráfico do ranking mostra (as mais recentes)
+NA_FORMA = 5  # quantas semanas a coluna "Últimas 5" do ranking mostra (as mais recentes)
 
 
 def _dia(semana):
@@ -102,24 +102,26 @@ def numeros_media(pontos):
     }
 
 
-def tendencia(pontos, largura=56, altura=22, margem=3):
-    """Mini gráfico das últimas posições (quanto mais alto, melhor), ou None com menos de dois pontos.
+def forma(pontos, quantas=NA_FORMA):
+    """A coluna "Últimas 5" do ranking: subiu, caiu ou manteve, semana a semana, da mais antiga para a mais nova.
 
-    A altura usa a posição relativa (1º no alto, último embaixo), para comparar semanas com mais ou menos gente.
-    Só leva posições: nada de média (o ranking é público).
+    Cada passo compara a posição com a do ponto anterior (a última semana em que a pessoa teve nota). Completa
+    com passos vazios no começo, para a coluna ficar alinhada. Só leva posições: nada de média (o ranking é público).
+    Devolve {"passos": [quantas x {"tipo", "simbolo", "titulo"}], "rotulo": texto para leitor de tela}.
     """
-    pontos = pontos[-PONTOS_NA_TENDENCIA:]
-    if len(pontos) < 2:
-        return None
-    passo = (largura - 2 * margem) / (len(pontos) - 1)
-
-    def y(p):
-        return margem + (p["posicao"] - 1) / max(p["total"] - 1, 1) * (altura - 2 * margem)
-
-    coords = [(round(margem + i * passo, 1), round(y(p), 1)) for i, p in enumerate(pontos)]
-    # tudo como texto: num template em português, um número 52.5 sairia "52,5" e quebraria o desenho
+    passos = []
+    for antes, depois in zip(pontos, pontos[1:]):
+        quando = "Agora" if not depois["fechada"] else f"Semana de {depois['rotulo']}"
+        subiu, de_para = antes["posicao"] - depois["posicao"], f"{antes['posicao']}º → {depois['posicao']}º"
+        if subiu > 0:
+            passos.append({"tipo": "sobe", "simbolo": "▲", "titulo": f"{quando}: subiu {subiu} ({de_para})"})
+        elif subiu < 0:
+            passos.append({"tipo": "desce", "simbolo": "▼", "titulo": f"{quando}: caiu {-subiu} ({de_para})"})
+        else:
+            passos.append({"tipo": "igual", "simbolo": "=", "titulo": f"{quando}: manteve o {depois['posicao']}º"})
+    passos = passos[-quantas:]
     return {
-        "d": "M" + " L".join(f"{x},{y}" for x, y in coords),
-        "x": f"{coords[-1][0]}", "y": f"{coords[-1][1]}",
-        "rotulo": "Posições: " + ", ".join(f"{p['posicao']}º ({p['rotulo'].lower()})" for p in pontos),
+        "passos": [{"tipo": "vazio", "simbolo": "", "titulo": ""}] * (quantas - len(passos)) + passos,
+        "rotulo": ("Últimas semanas: " + "; ".join(p["titulo"] for p in passos)) if passos
+                  else "Ainda sem semana anterior para comparar",
     }

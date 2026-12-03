@@ -1,0 +1,25 @@
+{% extends "votacao/base.html" %}
+{% block titulo %}Meu perfil{% endblock %}
+{% block menu %}{% include "votacao/_menu_publico.html" with aba="perfil" %}{% endblock %}
+{% block conteudo %}
+{# ninguém conectado neste celular: escolhe quem é, entra com a senha e cai no próprio perfil #}
+<h1>👤 Meu perfil</h1>
+<p class="suave">Toque em você e digite a sua senha para ver a sua posição, a sua média e como você evoluiu. 🔑
+  Depois disso, a aba Perfil abre direto no seu.</p>
+{% if pessoas %}
+  <div class="grade">
+    {% for p in pessoas %}
+      <a class="jogador" href="{% url 'votacao:entrar' p.id %}?para=perfil">
+        {% include "votacao/_avatar.html" with p=p tamanho="grande" %}
+        <span class="nome">{{ p.nome }}</span>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="cartao vazio">
+    <div class="grande">👤</div>
+    <h2>Ninguém cadastrado ainda</h2>
+    <p class="suave">O organizador cadastra a galera no painel.</p>
+  </div>
+{% endif %}
+{% endblock %}

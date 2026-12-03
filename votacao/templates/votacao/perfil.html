@@ -70,7 +70,7 @@
   .tabela-grafico th { font-size: .68rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
   .tabela-grafico .num { text-align: right; }
 {% endblock %}
-{% block menu %}{% include "votacao/_menu_publico.html" with aba="ranking" %}{% endblock %}
+{% block menu %}{% include "votacao/_menu_publico.html" with aba=aba %}{% endblock %}
 {% block conteudo %}
 <a class="voltar" href="{% url 'votacao:ranking' %}">← Ranking</a>
 
