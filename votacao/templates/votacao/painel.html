@@ -4,23 +4,27 @@
   .ok { color: var(--verde); font-weight: 800; }
 
   .resultado { list-style: none; margin: 0; padding: 0; }
-  .resultado li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--borda); }
+  .resultado li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--borda); }
   .resultado li:last-child { border-bottom: 0; }
-  .resultado .pos { width: 1.9em; flex: none; text-align: center; font-weight: 800; font-size: 1.05rem; color: var(--suave); }
-  .resultado .info { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; overflow-wrap: anywhere; }
-  .resultado .nota-final { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
-  .resultado .nota-final strong { font-size: 1.25rem; color: var(--verde-escuro); }
+  .resultado .pos { width: 1.9em; flex: none; text-align: center; font-weight: 750; font-size: 1.02rem; color: var(--suave);
+                    font-variant-numeric: tabular-nums; }
+  .resultado .info { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; overflow-wrap: anywhere; }
+  .resultado .nota-final { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2;
+                           font-variant-numeric: tabular-nums; }
+  .resultado .nota-final strong { font-size: 1.2rem; font-weight: 700; color: var(--verde-claro); }
   .resultado .nota-final small { font-size: .75rem; color: var(--suave); }
 
   .historico { list-style: none; margin: 0 0 14px; padding: 0; }
   .historico > li { border-bottom: 1px solid var(--borda); }
   .historico > li:last-child { border-bottom: 0; }
-  .historico summary { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; cursor: pointer; list-style: none; }
+  .historico summary { display: flex; flex-direction: column; gap: 2px; padding: 12px 0; cursor: pointer; list-style: none; }
   .historico summary::-webkit-details-marker { display: none; }
-  .historico summary::after { content: "ver detalhes ▾"; font-size: .78rem; font-weight: 700; color: var(--verde-escuro); }
+  .historico summary::after { content: "ver detalhes ▾"; font-size: .78rem; font-weight: 600; color: var(--verde-claro); }
   .historico details[open] summary::after { content: "fechar ▴"; }
-  .podio-mini { font-size: .9rem; }
-  .ranking-antigo { margin: 0 0 8px; padding: 0; list-style: none; font-size: .9rem; }
+  .historico details[open] { padding-bottom: 10px; }
+  .podio-mini { font-size: .9rem; color: var(--suave); }
+  .ranking-antigo { margin: 0 0 8px; padding: 10px 12px; list-style: none; font-size: .9rem; border-radius: 10px;
+                    background: var(--campo); border: 1px solid var(--borda); font-variant-numeric: tabular-nums; }
   .ranking-antigo li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
   .linhas-antigas p { margin: 4px 0; font-size: .9rem; }
 {% endblock %}
@@ -31,7 +35,8 @@
 <section class="cartao">
   <h2>🏁 Resultado da semana</h2>
   {% if linhas %}
-    <p class="suave">{{ ja_avaliaram }} de {{ linhas|length }} pessoas já avaliaram. A nota de cada um é a média das notas que recebeu; com 10 notas ou mais, a maior e a menor ficam de fora.</p>
+    <p class="suave">{{ ja_avaliaram }} de {{ linhas|length }} pessoas já avaliaram. A nota de cada um é a média das notas que recebeu; com 10 notas ou mais, a maior e a menor ficam de fora.{% if votos_antigos %}
+      As notas de quem ainda não votou nesta semana continuam valendo até a pessoa votar de novo.{% endif %}</p>
     <ol class="resultado">
       {% for l in linhas %}
         <li>
@@ -39,7 +44,7 @@
           {% include "votacao/_avatar.html" with p=l.pessoa tamanho="pequeno" %}
           <span class="info">
             <strong>{{ l.nome }}</strong>
-            <span class="suave pequeno">{% if l.avaliou %}<span class="ok">✓</span> avaliou {{ l.avaliou_data }}{% else %}ainda não avaliou{% endif %}{% if not l.pessoa.joga %} · não joga esta semana{% endif %}</span>
+            <span class="suave pequeno">{% if l.votou %}<span class="ok">✓</span> avaliou {{ l.avaliou_data }}{% elif l.avaliou %}ainda não votou nesta semana (valem as notas de {{ l.avaliou_data }}){% else %}ainda não avaliou{% endif %}{% if not l.pessoa.joga %} · não joga esta semana{% endif %}</span>
           </span>
           <span class="nota-final"><strong>{{ l.nota_fmt }}</strong><small>{{ l.qtd }} nota{{ l.qtd|pluralize }}{% if l.descartadas %}, {{ l.descartadas }} fora{% endif %}</small></span>
         </li>
@@ -68,14 +73,15 @@
 
 <section class="cartao" id="fechar">
   <h2>📅 Fechar a semana</h2>
-  <p class="suave">Guarda no histórico o ranking (com as médias), quem votou e as linhas desta semana. Depois,
-    se quiser, já deixa tudo pronto para a próxima:</p>
+  <p class="suave">Guarda no histórico o ranking (com as médias), quem votou e as linhas desta semana, e abre a
+    votação da semana nova: todo mundo volta para "ainda não votou", mas as notas que cada um deu continuam
+    valendo no ranking até a pessoa votar de novo. Se quiser, já deixa mais coisas prontas para a próxima:</p>
   <form method="post" action="{% url 'votacao:painel_fechar_semana' %}">
     {% csrf_token %}
     <label class="opcao-check"><input type="checkbox" name="apagar_linhas" checked>
       <span>Apagar as linhas sorteadas (as regras do sorteio continuam)</span></label>
     <label class="opcao-check"><input type="checkbox" name="zerar">
-      <span>Zerar as avaliações (todo mundo vota de novo)</span></label>
+      <span>Apagar também as notas (o ranking começa do zero)</span></label>
     <label class="opcao-check"><input type="checkbox" name="limpar_lista">
       <span>Tirar todo mundo da lista da semana (o cadastro continua)</span></label>
     <button type="submit" class="botao largo" data-confirmar="Fechar a semana e guardar no histórico?">📅 Fechar a semana</button>

@@ -10,7 +10,11 @@ dados/logins.json
 
 dados/avaliacoes.json
     {"avaliacoes": {"<id de quem avaliou>": {"notas": {"<id>": 4, ...}, "nao_conhece": ["<id>", ...],
-                                             "data": "..."}, ...}}
+                                             "data": "...", "semana_fechada": true}, ...},
+     "semana_desde": "..."}
+    "semana_fechada" marca a avaliação dada numa semana que já foi fechada: as notas continuam valendo, mas a
+    pessoa conta como "ainda não votou" nesta semana até votar de novo. "semana_desde" é quando a semana atual
+    começou (quando a última foi fechada).
 
 dados/linhas.json
     {"linhas": [["<id>", ...], ...], "publicado": false, "data": "...",
@@ -389,6 +393,33 @@ def salvar_avaliacao(avaliador_id, registro):
 def zerar_avaliacoes():
     with editar(AVALIACOES) as dados:
         dados["avaliacoes"] = {}
+
+
+def reabrir_votacao():
+    """Começa a votação da semana nova (ao fechar a semana).
+
+    As avaliações que já existem continuam valendo no ranking, mas ganham a marca "semana_fechada": quem as deu
+    volta para "ainda não votou" até votar de novo (o voto novo substitui o antigo e vem sem a marca).
+    """
+    with editar(AVALIACOES) as dados:
+        for registro in dados["avaliacoes"].values():
+            registro["semana_fechada"] = True
+        dados["semana_desde"] = agora()
+
+
+def votaram_nesta_semana():
+    """Ids de quem já votou na semana atual (as avaliações de semanas fechadas valem, mas não contam aqui)."""
+    dados = ler(AVALIACOES)
+    registros = dados["avaliacoes"]
+    if "semana_desde" in dados:
+        return {pid for pid, registro in registros.items() if not registro.get("semana_fechada")}
+    # semana fechada antes de existir a marca: vale quem votou depois da última semana do histórico
+    semanas = historico()
+    if not semanas:
+        return set(registros)
+    fechada_em = datetime.fromisoformat(semanas[-1]["data"])
+    return {pid for pid, registro in registros.items()
+            if registro.get("data") and datetime.fromisoformat(registro["data"]) > fechada_em}
 
 
 # ---------- linhas.json ----------

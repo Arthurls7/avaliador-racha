@@ -1,64 +1,74 @@
 {% extends "votacao/base.html" %}
 {% block titulo %}Ranking{% endblock %}
 {% block estilo %}
-  .cabecalho-ranking { text-align: center; margin: 18px 0 6px; }
-  .cabecalho-ranking h1 { margin: 0; font-size: 1.7rem; }
-  .cabecalho-ranking p { margin: 4px 0 0; }
+  .cabecalho-ranking { text-align: center; margin: 26px 0 6px; }
+  .cabecalho-ranking h1 { margin: 0; font-size: 1.75rem; }
+  .cabecalho-ranking p { max-width: 520px; margin: 6px auto 0; font-size: .92rem; }
 
-  /* pódio: 2º, 1º e 3º lado a lado, compacto, com degraus baixos e cores suaves */
-  .podio { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 8px;
-           max-width: 420px; margin: 26px auto 12px; }
+  /* pódio: 2º, 1º e 3º lado a lado, compacto, com degraus baixos que brilham na cor da medalha */
+  .podio { --ouro: #f5c542; --prata: #cbd5e1; --bronze: #d9a06b;
+           display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 8px;
+           max-width: 420px; margin: 34px auto 14px; }
   .degrau { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
   .degrau .foto { position: relative; display: block; }
   .degrau .avatar { --tam: 54px; }
-  .degrau.p1 .avatar { --tam: 70px; box-shadow: 0 0 0 3px #fff, 0 0 0 5px #f2c230; }
-  .degrau.p2 .avatar { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #c5ccd4; }
-  .degrau.p3 .avatar { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #dba67c; }
+  .degrau.p1 .avatar { --tam: 70px; box-shadow: 0 0 0 3px var(--fundo), 0 0 0 5px var(--ouro), 0 0 28px rgba(245, 197, 66, .4); }
+  .degrau.p2 .avatar { box-shadow: 0 0 0 3px var(--fundo), 0 0 0 5px var(--prata); }
+  .degrau.p3 .avatar { box-shadow: 0 0 0 3px var(--fundo), 0 0 0 5px var(--bronze); }
   .coroa { position: absolute; top: -19px; left: 50%; transform: translateX(-50%) rotate(-10deg);
-           font-size: 1.3rem; line-height: 1; }
-  .degrau .nome { margin: 9px 0 2px; font-size: .92rem; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+           font-size: 1.3rem; line-height: 1; filter: drop-shadow(0 2px 6px rgba(245, 197, 66, .5)); }
+  .degrau .nome { margin: 11px 0 3px; font-size: .92rem; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
   .degrau.p1 .nome { font-size: 1rem; }
-  .degrau .mov { margin-bottom: 2px; }
+  .degrau .mov { margin-bottom: 3px; }
   .degrau .tags { justify-content: center; gap: 3px; margin: 2px 0 0; }
   /* tag que quebra de linha fica um retângulo arredondado, não um balão */
   .degrau .tag { white-space: normal; text-align: center; justify-content: center; border-radius: 8px;
                  padding: 2px 6px; line-height: 1.25; }
-  .base { width: 100%; display: grid; place-items: center; margin-top: 8px; border-radius: 12px 12px 4px 4px;
-          font-size: 1.3rem; }
-  .p1 .base { height: 58px; background: linear-gradient(180deg, #fff4c9, #fde68f); }
-  .p2 .base { height: 44px; background: linear-gradient(180deg, #f4f6f8, #e0e5ea); }
-  .p3 .base { height: 34px; background: linear-gradient(180deg, #fcebdc, #f3d2b6); }
+  .base { width: 100%; display: grid; place-items: center; margin-top: 10px; border-radius: 12px 12px 4px 4px;
+          font-size: 1.3rem; border: 1px solid; border-bottom: 0; }
+  .p1 .base { height: 58px; border-color: rgba(245, 197, 66, .35);
+              background: linear-gradient(180deg, rgba(245, 197, 66, .3), rgba(245, 197, 66, .03)); }
+  .p2 .base { height: 44px; border-color: rgba(203, 213, 225, .25);
+              background: linear-gradient(180deg, rgba(203, 213, 225, .2), rgba(203, 213, 225, .02)); }
+  .p3 .base { height: 34px; border-color: rgba(217, 160, 107, .3);
+              background: linear-gradient(180deg, rgba(217, 160, 107, .24), rgba(217, 160, 107, .02)); }
 
   .secao h2 { display: flex; align-items: center; gap: 8px; }
-  .secao .subtitulo { margin: -4px 0 8px; }
+  .secao .subtitulo { margin: -6px 0 8px; }
   .lista-ranking { list-style: none; margin: 0; padding: 0; }
   .lista-ranking li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--borda); }
   .lista-ranking li:last-child { border-bottom: 0; }
-  .lista-ranking .pos { width: 2.4rem; flex: none; text-align: center; font-size: 1.15rem; font-weight: 900; color: var(--suave); }
+  .lista-ranking .pos { width: 2.4rem; flex: none; text-align: center; font-size: 1.05rem; font-weight: 750;
+                        color: var(--suave); font-variant-numeric: tabular-nums; }
   .lista-ranking .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
   .lista-ranking .nome { overflow-wrap: anywhere; }
   .lista-ranking .tag { max-width: 100%; white-space: normal; line-height: 1.25; }  /* em tela estreita, a tag quebra em vez de estourar */
   @media (max-width: 360px) { .lista-ranking li { gap: 8px; } .lista-ranking .pos { width: 2.1rem; } }
   .nome-linha { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .mov { display: inline-block; padding: 0 6px; border-radius: 6px; font-size: .75rem; font-weight: 900; }
-  .mov.sobe { background: var(--verde-claro); color: var(--verde-escuro); }
-  .mov.desce { background: #fdecea; color: var(--erro); }
-  .mov.igual { background: var(--fundo); color: var(--suave); }
-  .disputa { border: 2px solid #ffd9a8; background: linear-gradient(180deg, #fff8ee, #fff 60%); }
+  .mov { display: inline-block; padding: 1px 6px; border-radius: 6px; font-size: .72rem; font-weight: 750;
+         font-variant-numeric: tabular-nums; }
+  .mov.sobe { background: var(--verde-fundo); color: var(--verde-claro); }
+  .mov.desce { background: var(--erro-fundo); color: var(--erro); }
+  .mov.igual { background: var(--superficie-2); color: var(--suave); }
+  .disputa { border-color: rgba(251, 146, 60, .35);
+             background: linear-gradient(180deg, rgba(251, 146, 60, .09), transparent 140px), var(--superficie); }
   /* zona de rebaixamento: como na tabela do campeonato, a posição fica num quadradinho vermelho */
-  .rebaixamento { border: 2px solid #f5c0ba; background: linear-gradient(180deg, #fff0ee, #fff 60%); }
+  .rebaixamento { border-color: var(--erro-linha);
+                  background: linear-gradient(180deg, rgba(239, 68, 68, .09), transparent 140px), var(--superficie); }
   .rebaixamento h2 { color: var(--erro); }
-  .rebaixamento .lista-ranking .pos { padding: 4px 0; border-radius: 8px; background: var(--erro); color: #fff; font-size: 1rem; }
+  .rebaixamento .lista-ranking .pos { padding: 4px 0; border-radius: 8px; background: #dc2626; color: #fff; font-size: .95rem;
+                                      box-shadow: 0 6px 16px -6px rgba(220, 38, 38, .7); }
 
   .sem-nota { display: flex; flex-wrap: wrap; gap: 8px; }
   .sem-nota span { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 999px;
-                   background: var(--fundo); font-weight: 700; }
-  .legenda-tags summary { cursor: pointer; font-weight: 700; color: var(--verde-escuro); }
-  .legenda-tags ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
+                   background: var(--superficie-2); border: 1px solid var(--borda-forte); font-weight: 600; font-size: .92rem; }
+  .legenda-tags summary { cursor: pointer; font-weight: 600; color: var(--verde-claro); }
+  .legenda-tags summary::marker { color: var(--suave); }
+  .legenda-tags ul { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; font-size: .92rem; }
   .semanas { list-style: none; margin: 0; padding: 0; }
-  .semanas li { padding: 8px 0; border-bottom: 1px solid var(--borda); }
+  .semanas li { padding: 10px 0; border-bottom: 1px solid var(--borda); }
   .semanas li:last-child { border-bottom: 0; }
-  .semanas .podio-mini { display: block; margin-top: 2px; }
+  .semanas .podio-mini { display: block; margin-top: 2px; color: var(--suave); font-size: .92rem; }
 {% endblock %}
 {% block menu %}{% include "votacao/_menu_publico.html" with aba="ranking" %}{% endblock %}
 {% block conteudo %}

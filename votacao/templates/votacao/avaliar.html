@@ -1,48 +1,54 @@
 {% extends "votacao/base.html" %}
 {% block titulo %}Avaliar · {{ pessoa.nome }}{% endblock %}
 {% block estilo %}
-  .ola { display: flex; align-items: center; gap: 14px; margin: 14px 0 4px; }
+  .ola { display: flex; align-items: center; gap: 16px; margin: 16px 0 4px; }
   .ola h1 { margin: 0; }
-  .ola p { margin: 2px 0 0; }
-  .legenda { display: flex; justify-content: space-between; gap: 8px; margin: 14px 2px 4px;
-             font-size: .85rem; font-weight: 700; color: var(--suave); }
+  .ola p { margin: 4px 0 0; }
+  .legenda { display: flex; justify-content: space-between; gap: 8px; margin: 18px 2px 4px;
+             font-size: .8rem; font-weight: 600; color: var(--suave); }
 
-  .nota { padding: 14px; margin: 10px 0; border: 2px solid transparent; transition: border-color .15s; }
-  .nota.feita { border-color: #bfe3cb; }
+  .nota { padding: 16px; margin: 10px 0; transition: border-color .2s, background-color .2s; }
+  .nota.feita { border-color: rgba(61, 220, 132, .3); }
   /* foto grande para reconhecer a pessoa; ao lado, empilhados: nome, nota anterior e "Não conheço" */
-  .nota .quem { display: flex; align-items: center; gap: 14px; }
-  .nota .quem .avatar { --tam: 88px; }
-  .nota .info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .nota .quem { display: flex; align-items: center; gap: 16px; }
+  .nota .quem .avatar { --tam: 84px; }
+  .nota .info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
   .nota .info .nome { font-size: 1.12rem; line-height: 1.2; overflow-wrap: break-word; max-width: 100%; }
-  .nota .antes { font-size: .8rem; font-weight: 600; color: var(--suave); }
+  .nota .antes { font-size: .8rem; font-weight: 500; color: var(--suave); }
   .nota .antes b { color: var(--texto); }
 
   /* "Não conheço": mesma pergunta (mesmo grupo de rádio), só que fora da média */
-  .nao-conheco { position: relative; margin-top: 2px; -webkit-tap-highlight-color: transparent; }
+  .nao-conheco { position: relative; margin-top: 2px; }
   .nao-conheco input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .nao-conheco span { display: inline-block; padding: 8px 12px; border-radius: 999px; border: 2px solid var(--borda);
-                      background: #fff; font-size: .85rem; font-weight: 700; color: var(--suave); white-space: nowrap;
-                      transition: background .1s, border-color .1s; }
-  .nao-conheco:hover span { border-color: var(--amarelo); }
-  .nao-conheco input:checked + span { background: var(--amarelo); border-color: var(--amarelo); color: var(--texto); }
-  .nao-conheco input:focus-visible + span { outline: 3px solid var(--verde); outline-offset: 2px; }
-  .nota.nao-conhece { border-color: #f3dc94; }
-  .nota.nao-conhece .escala span { opacity: .35; }
+  .nao-conheco span { display: inline-block; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--borda-forte);
+                      background: var(--superficie-2); font-size: .82rem; font-weight: 600; color: var(--suave);
+                      white-space: nowrap; transition: background-color .15s, border-color .15s, color .15s; }
+  .nao-conheco:hover span { border-color: var(--amarelo-linha); color: var(--texto); }
+  .nao-conheco input:checked + span { background: var(--amarelo); border-color: var(--amarelo); color: #1a1203; }
+  .nao-conheco input:focus-visible + span { outline: 2px solid var(--verde); outline-offset: 2px; }
+  .nota.nao-conhece { border-color: var(--amarelo-linha); }
+  .nota.nao-conhece .escala span { opacity: .3; }
 
   /* 1 a 10 em duas fileiras de 5: cabe no celular com botões grandes para o dedo */
-  .escala { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 12px; }
-  .escala label { position: relative; -webkit-tap-highlight-color: transparent; }
+  .escala { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 14px; }
+  .escala label { position: relative; }
   .escala input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .escala span { display: grid; place-items: center; height: 46px; border-radius: 14px; border: 2px solid var(--borda);
-                 background: #fff; font-weight: 800; font-size: 1.2rem; color: var(--texto);
-                 transition: background .1s, border-color .1s, transform .1s; }
-  .escala label:hover span { border-color: var(--verde); }
-  .escala input:checked + span { background: var(--verde); border-color: var(--verde); color: #fff; transform: scale(1.06); }
-  .escala input:focus-visible + span { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+  .escala span { display: grid; place-items: center; height: 46px; border-radius: 12px; border: 1px solid var(--borda-forte);
+                 background: var(--campo); font-weight: 700; font-size: 1.12rem; color: var(--texto);
+                 font-variant-numeric: tabular-nums;
+                 transition: background-color .12s, border-color .12s, color .12s, box-shadow .12s, transform .12s; }
+  .escala label:hover span { border-color: var(--verde-linha); background: var(--superficie-2); }
+  .escala input:checked + span { background: var(--verde); border-color: var(--verde); color: var(--sobre-verde);
+                                 transform: scale(1.05); box-shadow: 0 8px 20px -8px rgba(61, 220, 132, .8); }
+  .escala input:focus-visible + span { outline: 2px solid var(--amarelo); outline-offset: 2px; }
 
-  .barra-fixa .linha { display: flex; align-items: center; gap: 12px; }
+  /* barra de salvar flutuando sobre a lista, com fundo de vidro */
+  .barra-fixa .linha { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 16px;
+                       border: 1px solid var(--borda-forte); background: rgba(17, 22, 20, .82);
+                       -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+                       box-shadow: 0 16px 40px -12px rgba(0, 0, 0, .8); }
   .barra-fixa .botao { flex: 1; }
-  #contador { font-weight: 700; color: var(--suave); white-space: nowrap; }
+  #contador { font-weight: 600; font-size: .92rem; color: var(--suave); white-space: nowrap; font-variant-numeric: tabular-nums; }
 {% endblock %}
 {% block menu %}{% include "votacao/_menu_publico.html" with aba="avaliar" %}{% endblock %}
 {% block conteudo %}
@@ -64,8 +70,11 @@
     {% if anterior_escala_antiga %}
       <div class="msg info">Você avaliou em {{ anterior_data }}, quando as notas eram de 0 a 5. A nota antiga aparece em cada
         cartão; dê as notas de novo, agora de 1 a 10.</div>
-    {% else %}
+    {% elif anterior_desta_semana %}
       <div class="msg info">Você já avaliou em {{ anterior_data }}. A nota que você deu aparece em cada cartão; mude o que quiser e salve de novo.</div>
+    {% else %}
+      <div class="msg info">Semana nova! Você avaliou pela última vez em {{ anterior_data }}. As notas que você deu já vêm
+        marcadas: confira, mude o que quiser e salve para votar nesta semana.</div>
     {% endif %}
   {% endif %}
   {% if erro %}<div class="msg error">{{ erro }}</div>{% endif %}

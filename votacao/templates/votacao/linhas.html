@@ -1,9 +1,10 @@
 {% extends "votacao/base.html" %}
 {% block titulo %}Linhas{% endblock %}
 {% block estilo %}
-  .linhas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 14px; }
+  .linhas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 12px; }
   .linhas h2 { margin-bottom: 6px; }
-  .linhas .quantos { margin-left: auto; font-size: .8rem; font-weight: 700; color: var(--suave); }
+  .linhas .quantos { margin-left: auto; padding: 1px 8px; border-radius: 999px; background: rgba(255, 255, 255, .05);
+                     font-size: .75rem; font-weight: 600; color: var(--suave); }
   .pedir-troca { margin: 4px 0 6px; }
 {% endblock %}
 {% block menu %}{% include "votacao/_menu_publico.html" with aba="linhas" %}{% endblock %}

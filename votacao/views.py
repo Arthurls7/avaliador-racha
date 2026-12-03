@@ -128,9 +128,9 @@ def foto(request, arquivo):
 # ---------- quem vai avaliar ----------
 
 def inicio(request):
-    avaliacoes = arm.avaliacoes()
+    votaram = arm.votaram_nesta_semana()
     conectado = _conectado(request)
-    pessoas = [{**_visual(p), "avaliou": p["id"] in avaliacoes, "voce": bool(conectado) and p["id"] == conectado["id"]}
+    pessoas = [{**_visual(p), "avaliou": p["id"] in votaram, "voce": bool(conectado) and p["id"] == conectado["id"]}
                for p in arm.ativos()]
     return render(request, "votacao/inicio.html", {
         "pessoas": pessoas,
@@ -257,13 +257,14 @@ def ver_ranking(request):
     avaliacoes = arm.avaliacoes()
     linhas = resultados(todos, avaliacoes)
     com_nota = [linha for linha in linhas if linha["nota"] is not None]
-    votaram = {p["id"] for p in todos if p["id"] in avaliacoes}
-    semanas = arm.historico()
     ids = {p["id"] for p in todos}
+    votaram = ids & arm.votaram_nesta_semana()
+    avaliaram = ids & set(avaliacoes)  # inclui quem ainda não votou nesta semana: as notas antigas valem
+    semanas = arm.historico()
     # as notas que cada um deu (para o Carrasco e o Coração mole), só para quem está no ranking
     dadas = {quem: [na_escala(v, registro) for pid, v in registro.get("notas", {}).items() if pid in ids and pid != quem]
              for quem, registro in avaliacoes.items() if quem in ids}
-    extras = destaques(com_nota, votaram, semanas, dadas)
+    extras = destaques(com_nota, votaram, semanas, dadas, avaliaram)
     ranking = [{"posicao": i, "medalha": MEDALHAS.get(i, ""), "pessoa": linha["pessoa"], **extras[linha["id"]]}
                for i, linha in enumerate(com_nota, start=1)]
     secoes = _secoes_do_ranking(ranking)
@@ -376,6 +377,7 @@ def avaliar(request, pessoa_id):
         "opcoes": OPCOES_NOTA,
         "nao_conheco": NAO_CONHECO,
         "anterior_data": _data(anterior),
+        "anterior_desta_semana": pessoa_id in arm.votaram_nesta_semana(),
         "anterior_escala_antiga": bool(notas_antes) and not nova,
         "erro": erro,
     })
@@ -432,9 +434,11 @@ def _avisar_senhas_criadas(request):
 def painel(request):
     _avisar_senhas_criadas(request)
     linhas = resultados([_visual(p) for p in arm.ativos()], arm.avaliacoes())
+    votaram = arm.votaram_nesta_semana()
     for linha in linhas:
         linha["nota_fmt"] = formatar(linha["nota"])
         linha["avaliou_data"] = _data(linha["avaliou"])
+        linha["votou"] = linha["id"] in votaram  # nesta semana (linha["avaliou"] pode ser de uma semana fechada)
     semanas = [{
         **semana,
         "quando": _data(semana),
@@ -445,7 +449,8 @@ def painel(request):
     } for semana in reversed(arm.historico())]
     return _render_painel(request, "votacao/painel.html", {
         "linhas": linhas,
-        "ja_avaliaram": sum(1 for linha in linhas if linha["avaliou"]),
+        "ja_avaliaram": sum(1 for linha in linhas if linha["votou"]),
+        "votos_antigos": sum(1 for linha in linhas if linha["avaliou"] and not linha["votou"]),
         "semanas": semanas,
     })
 
@@ -460,7 +465,7 @@ def _retrato_da_semana():
     return {
         "pessoas": len(pessoas),
         "jogadores": len(jogadores),
-        "votaram": sum(1 for p in pessoas if p["id"] in avaliacoes),
+        "votaram": len({p["id"] for p in pessoas} & arm.votaram_nesta_semana()),
         "ranking": [{"id": l["id"], "nome": l["nome"], "nota": round(l["nota"], 4), "qtd": l["qtd"]}
                     for l in linhas_ranking if l["nota"] is not None],
         "sem_nota": [{"id": l["id"], "nome": l["nome"]} for l in linhas_ranking if l["nota"] is None],
@@ -476,6 +481,7 @@ def painel_fechar_semana(request):
         messages.error(request, "Ninguém tem nota e não há linhas sorteadas: não há o que guardar.")
         return redirect("votacao:painel")
     arm.guardar_semana(retrato)
+    arm.reabrir_votacao()  # todo mundo volta para "ainda não votou"; as notas continuam valendo
     feito = ["📚 Semana guardada no histórico"]
     if request.POST.get("apagar_linhas"):
         arm.apagar_linhas()
@@ -483,6 +489,8 @@ def painel_fechar_semana(request):
     if request.POST.get("zerar"):
         arm.zerar_avaliacoes()
         feito.append("avaliações zeradas")
+    else:
+        feito.append("votação reaberta (as notas antigas valem até cada um votar de novo)")
     if request.POST.get("limpar_lista"):
         arm.tirar_todos_da_semana()
         feito.append("lista da semana esvaziada")

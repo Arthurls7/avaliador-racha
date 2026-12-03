@@ -2,42 +2,47 @@
 {% block titulo %}Cadastro · Painel{% endblock %}
 {% block estilo %}
   .cadastro { list-style: none; margin: 0; padding: 0; }
-  .cadastro li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 9px 0;
-                 border-bottom: 1px solid var(--borda); }
+  .cadastro li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0;
+                 border-bottom: 1px solid var(--borda); transition: opacity .15s; }
   .cadastro li:last-child { border-bottom: 0; }
-  .cadastro li.fora { opacity: .55; }
+  .cadastro li.fora { opacity: .5; }
   .cadastro li.desativado .avatar { filter: grayscale(1); }
-  .estado-desativado { font-size: .78rem; font-weight: 800; color: var(--suave); white-space: nowrap; }
-  .reativar { flex: none; padding: 7px 12px; border-radius: 999px; font: inherit; font-size: .85rem; font-weight: 700;
-              background: #fff; color: var(--verde-escuro); border: 2px solid var(--verde); white-space: nowrap;
-              cursor: pointer; }
-  .campo-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-  .campo-nome input[type=text] { width: 100%; padding: 8px 10px; }
+  .estado-desativado { font-size: .78rem; font-weight: 650; color: var(--suave); white-space: nowrap; }
+  .reativar { flex: none; padding: 6px 12px; border-radius: 999px; font: inherit; font-size: .84rem; font-weight: 600;
+              background: var(--verde-fundo); color: var(--verde-claro); border: 1px solid var(--verde-linha);
+              white-space: nowrap; cursor: pointer; transition: background-color .15s; }
+  .reativar:hover { background: rgba(61, 220, 132, .2); }
+  .campo-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  .campo-nome input[type=text] { width: 100%; padding: 8px 10px; border-radius: 10px; }
   .senha-pessoa { font-size: .82rem; color: var(--suave); padding-left: 2px; }
-  .senha-pessoa b { color: var(--texto); letter-spacing: .12em; }
+  .senha-pessoa b { color: var(--texto); letter-spacing: .12em; font-variant-numeric: tabular-nums; }
   .senha-pessoa .link { font-size: inherit; }
-  .acoes-pessoa { display: flex; align-items: center; gap: 8px; }
+  .acoes-pessoa { display: flex; align-items: center; gap: 6px; }
   /* no celular, Joga / remover foto / excluir descem para baixo do nome, para o nome caber inteiro */
-  @media (max-width: 480px) { .acoes-pessoa { flex-basis: 100%; padding-left: 62px; } }
+  @media (max-width: 480px) { .acoes-pessoa { flex-basis: 100%; padding-left: 64px; } }
   .trocar-foto { position: relative; cursor: pointer; flex: none; }
   .trocar-foto .camera { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%;
-                         display: grid; place-items: center; background: #fff; font-size: .72rem;
-                         box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
-  .trocar-foto:focus-within .avatar { outline: 3px solid var(--verde); outline-offset: 2px; }
+                         display: grid; place-items: center; background: var(--superficie-2); font-size: .7rem;
+                         border: 1px solid var(--borda-forte); box-shadow: 0 0 0 2px var(--superficie); }
+  .trocar-foto:focus-within .avatar { outline: 2px solid var(--verde); outline-offset: 3px; }
   /* foto escolhida mas ainda não salva: anel verde */
-  .alterado .trocar-foto .avatar { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--verde); }
-  .alterado .trocar-foto .camera { background: var(--verde); }
+  .alterado .trocar-foto .avatar { box-shadow: 0 0 0 2px var(--superficie), 0 0 0 4px var(--verde); }
+  .alterado .trocar-foto .camera { background: var(--verde); border-color: var(--verde); }
   .joga { position: relative; flex: none; cursor: pointer; }
   .joga input { position: absolute; opacity: 0; }
-  .joga span { display: inline-block; padding: 7px 12px; border-radius: 999px; font-size: .85rem; font-weight: 700;
-               background: var(--fundo); color: var(--suave); border: 2px solid var(--borda); white-space: nowrap; }
-  .joga input:checked + span { background: var(--verde); border-color: var(--verde); color: #fff; }
-  .joga input:focus-visible + span { outline: 3px solid var(--amarelo); }
-  .mini { width: 36px; height: 36px; flex: none; border: 2px solid var(--borda); border-radius: 12px; background: #fff;
-          font: inherit; cursor: pointer; }
-  .mini:hover { border-color: var(--erro); }
-  .marcar { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--verde-escuro);
-            cursor: pointer; text-decoration: underline; }
+  .joga span { display: inline-block; padding: 6px 12px; border-radius: 999px; font-size: .84rem; font-weight: 600;
+               background: var(--superficie-2); color: var(--suave); border: 1px solid var(--borda-forte); white-space: nowrap;
+               transition: background-color .15s, border-color .15s, color .15s; }
+  .joga:hover span { border-color: #3a4641; color: var(--texto); }
+  .joga input:checked + span { background: var(--verde-fundo); border-color: var(--verde-linha); color: var(--verde-claro); }
+  .joga input:checked + span::before { content: "✓ "; }
+  .joga input:focus-visible + span { outline: 2px solid var(--amarelo); outline-offset: 2px; }
+  .mini { width: 34px; height: 34px; flex: none; border: 1px solid var(--borda-forte); border-radius: 10px;
+          background: var(--superficie-2); font: inherit; font-size: .9rem; cursor: pointer;
+          transition: background-color .15s, border-color .15s; }
+  .mini:hover { border-color: var(--erro-linha); background: var(--erro-fundo); }
+  .marcar { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--verde-claro);
+            cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(98, 231, 160, .4); }
 {% endblock %}
 {% block subtitulo %}<small>Organizador</small>{% endblock %}
 {% block menu %}{% include "votacao/_menu_painel.html" with aba="cadastro" %}{% endblock %}

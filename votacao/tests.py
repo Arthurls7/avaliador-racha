@@ -1323,7 +1323,8 @@ class FluxoTest(SimpleTestCase):
         # só guardar: nada mais muda
         resposta = self.client.post(reverse("votacao:painel_fechar_semana"), follow=True)
         self.assertRedirects(resposta, reverse("votacao:painel") + "#historico")
-        self.assertContains(resposta, "📚 Semana guardada no histórico. Bora para a próxima! ⚽")
+        self.assertContains(resposta, "📚 Semana guardada no histórico, votação reaberta (as notas antigas valem até "
+                                      "cada um votar de novo). Bora para a próxima! ⚽")
         [semana] = arm.historico()
         self.assertEqual((semana["pessoas"], semana["jogadores"], semana["votaram"]), (4, 4, 2))
         self.assertEqual([(r["nome"], r["nota"], r["qtd"]) for r in semana["ranking"]],
@@ -1359,6 +1360,53 @@ class FluxoTest(SimpleTestCase):
         self.assertContains(resposta, "🧹 Histórico apagado.")
         self.assertEqual(arm.historico(), [])
         self.assertContains(resposta, "Nenhuma semana fechada ainda")
+
+    def test_fechar_a_semana_reabre_a_votacao(self):
+        """Sem zerar: todo mundo volta para "ainda não votou", mas as notas antigas continuam valendo."""
+        with mock.patch.object(arm, "agora", return_value="2026-11-20T20:00:00-03:00"):
+            arm.salvar_avaliacao("ana", {"escala": 10, "notas": {"bruno": 8, "caio": 6, "davi": 4}})
+            arm.salvar_avaliacao("bruno", {"escala": 10, "notas": {"ana": 7, "caio": 9, "davi": 5}})
+        antes = self.posicoes(self.client.get(reverse("votacao:ranking")))
+        self.entrar()
+        resposta = self.client.post(reverse("votacao:painel_fechar_semana"), {"apagar_linhas": "on"}, follow=True)
+        self.assertContains(resposta, "linhas apagadas, votação reaberta")
+        self.assertEqual(arm.historico()[0]["votaram"], 2)
+        self.assertEqual(len(arm.avaliacoes()), 2)  # nada foi apagado
+
+        # ninguém votou na semana nova, mas o ranking continua o mesmo
+        self.assertContains(self.client.get(reverse("votacao:inicio")), "🗳️ 0 de 4 já votaram")
+        ranking = self.client.get(reverse("votacao:ranking"))
+        self.assertContains(ranking, "🗳️ 0 de 4 já votaram")
+        self.assertEqual(self.posicoes(ranking), antes)
+        self.assertNotIn("Já votou", self.sem_legenda(ranking))
+        painel = self.client.get(reverse("votacao:painel"))
+        self.assertContains(painel, "0 de 4 pessoas já avaliaram")
+        self.assertContains(painel, "ainda não votou nesta semana (valem as notas de 20/11 às 20:00)", count=2)
+        self.assertContains(painel, "continuam valendo até a pessoa votar de novo")
+
+        # a Ana vota de novo: as notas antigas vêm marcadas e o voto novo substitui o antigo
+        self.logar("ana")
+        pagina = self.client.get(reverse("votacao:avaliar", args=["ana"]))
+        self.assertContains(pagina, "Semana nova! Você avaliou pela última vez em 20/11 às 20:00.")
+        self.assertContains(pagina, 'name="nota_bruno" value="8" required aria-label="8" checked')
+        self.client.post(reverse("votacao:avaliar", args=["ana"]), {"nota_bruno": "10", "nota_caio": "6", "nota_davi": "4"})
+        self.assertEqual(arm.votaram_nesta_semana(), {"ana"})
+        self.assertEqual(arm.avaliacoes()["ana"]["notas"]["bruno"], 10)
+        self.assertContains(self.client.get(reverse("votacao:inicio")), "🗳️ 1 de 4 já votaram")
+        self.assertContains(self.client.get(reverse("votacao:avaliar", args=["ana"])), "Você já avaliou em")
+        # e o voto antigo do Bruno ainda conta na média: Caio = (6 da Ana + 9 do Bruno) / 2
+        self.assertContains(self.client.get(reverse("votacao:painel")), "<strong>7,50</strong>", html=True)
+
+    def test_semana_fechada_antes_da_marca_de_voto(self):
+        """Semana fechada antes de existir a marca "semana_fechada": vale a data da última semana do histórico."""
+        with mock.patch.object(arm, "agora", return_value="2026-11-20T20:00:00-03:00"):
+            arm.salvar_avaliacao("ana", {"escala": 10, "notas": {"bruno": 8}})
+        with mock.patch.object(arm, "agora", return_value="2026-11-21T10:00:00-03:00"):
+            arm.guardar_semana({"pessoas": 4, "jogadores": 4, "votaram": 1, "ranking": [], "sem_nota": [], "linhas": []})
+        with mock.patch.object(arm, "agora", return_value="2026-11-22T10:00:00-03:00"):
+            arm.salvar_avaliacao("bruno", {"escala": 10, "notas": {"ana": 7}})
+        self.assertEqual(arm.votaram_nesta_semana(), {"bruno"})
+        self.assertContains(self.client.get(reverse("votacao:inicio")), "🗳️ 1 de 4 já votaram")
 
     def test_painel_mostra_notas_descartadas(self):
         nomes = [f"Pessoa {i}" for i in range(10)]

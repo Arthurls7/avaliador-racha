@@ -4,9 +4,12 @@
   .conectado { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .conectado .texto { flex: 1; min-width: 0; }
   .conectado form { margin: 0; }
-  .jogador.voce { border-color: var(--verde); }
-  .jogador .etiqueta-voce { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px;
-                            background: var(--amarelo); color: var(--texto); font-size: .72rem; font-weight: 800; }
+  .jogador.voce { border-color: var(--verde-linha);
+                  background: linear-gradient(180deg, rgba(61, 220, 132, .1), transparent 70%), var(--superficie); }
+  .jogador.voce .avatar { box-shadow: 0 0 0 2px var(--superficie), 0 0 0 4px var(--verde); }
+  .jogador .etiqueta-voce { position: absolute; top: 9px; left: 9px; padding: 1px 8px; border-radius: 999px;
+                            background: var(--amarelo); color: #1a1203; font-size: .68rem; font-weight: 750;
+                            letter-spacing: .02em; }
 {% endblock %}
 {% block menu %}{% include "votacao/_menu_publico.html" with aba="avaliar" %}{% endblock %}
 {% block conteudo %}
@@ -34,7 +37,7 @@
       </a>
     {% endfor %}
   </div>
-  <p class="suave pequeno centro">✓ = já avaliou · dá para avaliar de novo quando quiser</p>
+  <p class="suave pequeno centro">✓ = já votou nesta semana · dá para mudar as notas quando quiser</p>
 {% else %}
   <div class="cartao vazio">
     <div class="grande">🥅</div>

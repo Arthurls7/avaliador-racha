@@ -73,14 +73,16 @@ def _jeito_de_votar(dadas):
     return None
 
 
-def destaques(ranking, votaram, semanas, dadas=None):
+def destaques(ranking, votaram, semanas, dadas=None, avaliaram=None):
     """As tags que aparecem (as mais raras) e o movimento de cada um do ranking.
 
     `ranking`: linhas de resultados() que têm nota, já na ordem; `votaram`: ids de quem votou esta semana;
-    `semanas`: o histórico (da mais antiga para a mais nova); `dadas`: {id: notas que a pessoa deu}.
+    `semanas`: o histórico (da mais antiga para a mais nova); `dadas`: {id: notas que a pessoa deu};
+    `avaliaram`: ids de todos cujas notas valem, inclusive as de semanas fechadas (padrão: `votaram`).
     Devolve {id: {"mostrar": [até MAX_TAGS], "tags": [todas, da mais rara para a mais comum], "mov": {...} | None}}.
     """
     dadas = dadas or {}
+    avaliaram = votaram if avaliaram is None else avaliaram
     ultima = semanas[-1] if semanas else None
     antes = {r["id"]: i for i, r in enumerate(ultima["ranking"], start=1)} if ultima else {}
     campeao = ultima["ranking"][0]["id"] if ultima and ultima["ranking"] else None
@@ -118,8 +120,8 @@ def destaques(ranking, votaram, semanas, dadas=None):
                 tags.append(_tag("🎯", "Unanimidade", "alvo"))
             elif desvio >= POLEMICO:
                 tags.append(_tag("🌶️", "Polêmico", "quente"))
-        outros_que_votaram = len(votaram - {pid})
-        if outros_que_votaram >= MIN_NOTAS and linha["qtd"] * 2 < outros_que_votaram:
+        outros_que_avaliaram = len(avaliaram - {pid})
+        if outros_que_avaliaram >= MIN_NOTAS and linha["qtd"] * 2 < outros_que_avaliaram:
             tags.append(_tag("🕵️", "Misterioso", "neutro"))
         if pid in votaram:
             tags.append(_tag("🗳️", "Já votou", "suave"))
