@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090c0b">
   <meta name="color-scheme" content="dark">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
@@ -18,83 +18,106 @@
       --sobre-verde: #04170c;
       --amarelo: #fbbf24; --amarelo-fundo: rgba(251, 191, 36, .1); --amarelo-linha: rgba(251, 191, 36, .3);
       --erro: #f87171; --erro-fundo: rgba(239, 68, 68, .12); --erro-linha: rgba(239, 68, 68, .35);
-      --sombra: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 10px 30px -12px rgba(0, 0, 0, .6);
-      --raio: 16px; --raio-p: 12px;
+      --sombra: inset 0 1px 0 rgba(255, 255, 255, .05), 0 12px 32px -14px rgba(0, 0, 0, .7);
+      --raio: 18px; --raio-p: 12px;
+      --dock: 64px;  /* altura do menu de baixo, no celular */
       --fonte: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
     * { box-sizing: border-box; }
-    /* ao rolar até um campo, deixa espaço para a barra fixa de "Salvar" no rodapé */
-    html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: 110px; background: var(--fundo);
-           scrollbar-color: var(--borda-forte) transparent; }
+    /* ao rolar até um campo, deixa espaço para o cabeçalho e para a barra fixa de "Salvar" no rodapé */
+    html { -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; scroll-padding-bottom: 110px;
+           background: var(--fundo); scrollbar-color: var(--borda-forte) transparent; }
     body { margin: 0; color: var(--texto); line-height: 1.5; font-family: var(--fonte);
            -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-    /* brilho verde bem suave no alto da página */
-    body::before { content: ""; position: fixed; inset: 0 0 auto; height: 70vh; z-index: -1; pointer-events: none;
-                   background: radial-gradient(60% 55% at 50% 0%, rgba(61, 220, 132, .09), transparent 70%); }
+    /* atrás de tudo: brilho verde no alto e uma grade de pontinhos que some ao descer */
+    body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+                   background: radial-gradient(55% 45% at 50% -5%, rgba(61, 220, 132, .14), transparent 70%),
+                               radial-gradient(35% 30% at 100% 0%, rgba(45, 212, 191, .06), transparent 70%),
+                               radial-gradient(rgba(255, 255, 255, .06) 1px, transparent 1.3px) 0 0 / 22px 22px;
+                   -webkit-mask-image: linear-gradient(to bottom, #000 10%, transparent 75%);
+                   mask-image: linear-gradient(to bottom, #000 10%, transparent 75%); }
     ::selection { background: rgba(61, 220, 132, .3); }
     a, button, label { -webkit-tap-highlight-color: transparent; }
     :focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; }
+    /* ícones de traço (o desenho de cada um está no <svg> escondido no começo do <body>) */
+    .icone { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2;
+             stroke-linecap: round; stroke-linejoin: round; }
 
-    /* cabeçalho: nome do racha + menu.
-       No computador fica tudo numa linha (e gruda no topo); no celular o menu desce para a segunda linha, de ponta a ponta. */
-    header { padding: 12px 16px; border-bottom: 1px solid var(--borda);
-             background: rgba(9, 12, 11, .78); -webkit-backdrop-filter: saturate(150%) blur(14px);
-             backdrop-filter: saturate(150%) blur(14px); }
-    header .dentro { max-width: 760px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+    /* cabeçalho grudado no topo, com fundo de vidro: nome do racha, menu e os botões do canto.
+       O vidro fica num ::before para não virar "moldura" do menu, que no celular vai fixo lá embaixo. */
+    header { position: sticky; top: 0; z-index: 20; padding: 10px 16px; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+    header::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(9, 12, 11, .74);
+                     -webkit-backdrop-filter: saturate(160%) blur(16px); backdrop-filter: saturate(160%) blur(16px); }
+    header .dentro { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
     header a { color: inherit; text-decoration: none; }
     /* flex-basis 0: o nome nunca empurra os botões do canto para outra linha */
-    .marca { order: 1; flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 40px; }
-    .marca .logo { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px;
-                   background: linear-gradient(150deg, rgba(61, 220, 132, .28), rgba(61, 220, 132, .06));
-                   box-shadow: inset 0 0 0 1px rgba(61, 220, 132, .3), 0 6px 18px -6px rgba(61, 220, 132, .5); }
-    .marca .nome-racha { font-size: 1.08rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.15; }
-    .marca .nome-racha small { display: block; font-size: .64rem; font-weight: 700; letter-spacing: .12em;
+    .marca { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 40px; }
+    .marca .logo { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px;
+                   background: linear-gradient(150deg, rgba(61, 220, 132, .3), rgba(61, 220, 132, .06));
+                   box-shadow: inset 0 0 0 1px rgba(61, 220, 132, .32), 0 8px 20px -8px rgba(61, 220, 132, .6); }
+    .marca .nome-racha { font-size: 1.06rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.15;
+                         white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .marca .nome-racha small { display: block; font-size: .62rem; font-weight: 700; letter-spacing: .14em;
                                text-transform: uppercase; color: var(--verde); }
     .bola { font-size: 1.25rem; line-height: 1; display: inline-block; animation: quica 2.4s ease-in-out infinite; }
     @keyframes quica { 0%, 70%, 100% { transform: translateY(0) rotate(0); } 80% { transform: translateY(-4px) rotate(40deg); } }
-    @media (prefers-reduced-motion: reduce) { .bola { animation: none; } }
 
-    /* menu em "controle segmentado": a aba atual fica num bloco mais claro */
-    .menu { order: 2; display: flex; gap: 2px; padding: 3px; border-radius: 13px; background: var(--superficie);
-            border: 1px solid var(--borda); }
-    .menu a { padding: 7px 12px; border-radius: 10px; text-align: center; font-weight: 600; font-size: .9rem;
-              color: var(--suave); white-space: nowrap; transition: color .15s, background-color .15s; }
-    .menu a:hover { color: var(--texto); background: rgba(255, 255, 255, .04); }
-    .menu a.ativa { color: var(--texto); background: var(--superficie-2);
-                    box-shadow: inset 0 0 0 1px var(--borda-forte), 0 2px 6px rgba(0, 0, 0, .35); }
-    .acoes-topo { order: 3; display: flex; gap: 6px; }
+    .menu a { position: relative; color: var(--suave); font-weight: 600; white-space: nowrap;
+              transition: color .15s, background-color .15s, box-shadow .15s; }
+    .menu a:hover { color: var(--texto); }
+    .menu a.ativa { color: var(--texto); }
+    .menu a.ativa .icone { color: var(--verde); fill: currentColor; fill-opacity: .18; }
+    .acoes-topo { flex: none; display: flex; gap: 6px; }
     .acoes-topo form { margin: 0; }
-    .botao-topo { display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 14px;
-                  border: 1px solid var(--borda); border-radius: 11px; background: var(--superficie); color: var(--texto);
-                  font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; transition: border-color .15s, background-color .15s; }
-    .botao-topo:hover { border-color: var(--borda-forte); background: var(--superficie-2); }
+    .botao-topo { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 38px; height: 38px;
+                  padding: 0 12px; border: 1px solid var(--borda); border-radius: 12px; background: rgba(255, 255, 255, .03);
+                  color: var(--texto); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
+                  transition: border-color .15s, background-color .15s; }
+    .botao-topo:hover { border-color: var(--borda-forte); background: rgba(255, 255, 255, .07); }
     a.botao-topo { padding: 0; width: 38px; }
+    .botao-topo .icone { width: 17px; height: 17px; color: var(--suave); }
     /* bolinha amarela com quantos pedidos de troca estão esperando (menu do painel) */
-    .contador-menu { display: inline-grid; place-items: center; min-width: 1.4em; height: 1.4em; padding: 0 .35em;
-                     margin-left: 5px; border-radius: 999px; background: var(--amarelo); color: #1a1203;
-                     font-size: .72rem; font-weight: 800; vertical-align: 1px; font-variant-numeric: tabular-nums; }
-    @media (max-width: 640px) {
-      .menu { order: 4; flex: 1 1 100%; }
-      .menu a { flex: 1 1 auto; padding: 8px 4px; }
-    }
-    /* computador: cabeçalho grudado no topo, nome numa linha só e abas um pouco mais justas para caberem ao lado */
+    .contador-menu { display: inline-grid; place-items: center; min-width: 1.45em; height: 1.45em; padding: 0 .35em;
+                     border-radius: 999px; background: var(--amarelo); color: #1a1203; font-size: .68rem; font-weight: 800;
+                     font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--fundo); }
+
+    /* computador: o menu fica no cabeçalho, como um controle segmentado */
     @media (min-width: 641px) {
-      html { scroll-padding-top: 84px; }
-      header { position: sticky; top: 0; z-index: 20; }
       .marca { flex: 0 0 auto; margin-right: auto; }
-      .marca .nome-racha { white-space: nowrap; }
-      .menu a { padding: 7px 11px; }
+      .menu { display: flex; gap: 2px; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, .03);
+              border: 1px solid var(--borda); }
+      .menu a { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 10px; font-size: .9rem; }
+      .menu a:hover { background: rgba(255, 255, 255, .04); }
+      .menu a.ativa { background: var(--superficie-2); box-shadow: inset 0 0 0 1px var(--borda-forte), 0 2px 8px rgba(0, 0, 0, .4); }
+      .menu .icone { width: 17px; height: 17px; }
     }
-    /* o painel tem 4 abas: em tela estreita os emojis do menu somem para caber */
-    @media (max-width: 440px) { .menu.cheio .emoji { display: none; } }
+    /* celular: o menu vira uma barra flutuante embaixo, ao alcance do dedo, como num app */
+    @media (max-width: 640px) {
+      html { scroll-padding-bottom: calc(var(--dock) + 120px); }
+      .menu { position: fixed; z-index: 30; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom));
+              max-width: 460px; margin: 0 auto; display: flex; gap: 4px; padding: 6px; border-radius: 22px;
+              background: rgba(20, 26, 23, .84); border: 1px solid rgba(255, 255, 255, .08);
+              -webkit-backdrop-filter: saturate(160%) blur(18px); backdrop-filter: saturate(160%) blur(18px);
+              box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 16px 40px -10px rgba(0, 0, 0, .8); }
+      .menu a { flex: 1 1 0; min-width: 0; height: calc(var(--dock) - 14px); display: flex; flex-direction: column;
+                align-items: center; justify-content: center; gap: 3px; border-radius: 16px; font-size: .7rem;
+                letter-spacing: .01em; }
+      .menu a.ativa { color: var(--verde-claro); background: var(--verde-fundo); }
+      .menu .icone { width: 22px; height: 22px; }
+      .menu .contador-menu { position: absolute; top: 4px; left: calc(50% + 4px); }
+      .botao-topo .rotulo { font-size: .85rem; }
+    }
+    @media (min-width: 641px) { .menu .contador-menu { margin-left: -2px; } }
     @media (max-width: 360px) {
-      .marca .nome-racha { font-size: 1rem; }
+      .marca .nome-racha { font-size: .98rem; }
       .marca .logo { width: 34px; height: 34px; }
-      .menu a { font-size: .85rem; }
     }
 
-    main { max-width: 760px; margin: 0 auto; padding: 6px 16px 64px; }
-    h1 { font-size: 1.65rem; font-weight: 750; letter-spacing: -.025em; margin: 26px 0 6px; line-height: 1.2; }
+    main { max-width: 760px; margin: 0 auto; padding: 6px 16px 72px; animation: aparece .35s ease-out backwards; }
+    @media (max-width: 640px) { main { padding-bottom: calc(var(--dock) + 40px + env(safe-area-inset-bottom)); } }
+    @keyframes aparece { from { opacity: 0; transform: translateY(6px); } }
+    @media (prefers-reduced-motion: reduce) { .bola, main { animation: none; } }
+    h1 { font-size: 1.7rem; font-weight: 750; letter-spacing: -.03em; margin: 26px 0 6px; line-height: 1.15; }
     h2 { font-size: 1.06rem; font-weight: 650; letter-spacing: -.01em; margin: 0 0 12px; }
     h1 + .suave { margin-top: 0; }
     a { color: var(--verde-claro); text-underline-offset: 3px; text-decoration-color: rgba(98, 231, 160, .4); }
@@ -119,18 +142,21 @@
     .msg.error { background: var(--erro-fundo); border-color: var(--erro-linha); color: #fecaca; }
     .msg.info { background: var(--amarelo-fundo); border-color: rgba(251, 191, 36, .22); color: var(--texto); }
 
+    /* botão principal com relevo: degradê, brilho no alto e sombra verde */
     .botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
-             border: 1px solid var(--verde); border-radius: var(--raio-p); padding: 10px 18px; font: inherit; font-size: .95rem;
-             font-weight: 650; cursor: pointer; text-decoration: none; background: var(--verde); color: var(--sobre-verde);
-             box-shadow: 0 8px 22px -10px rgba(61, 220, 132, .7);
-             transition: background-color .15s, border-color .15s, box-shadow .15s, transform .1s; }
-    .botao:hover { background: var(--verde-claro); border-color: var(--verde-claro); }
+             border: 1px solid #2fc472; border-radius: var(--raio-p); padding: 10px 18px; font: inherit; font-size: .95rem;
+             font-weight: 650; cursor: pointer; text-decoration: none; color: var(--sobre-verde);
+             background: linear-gradient(180deg, #5ae697, #34d27a);
+             box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 10px 24px -12px rgba(61, 220, 132, .9);
+             transition: filter .15s, box-shadow .15s, transform .1s; }
+    .botao:hover { filter: brightness(1.07); }
     .botao:active { transform: scale(.98); }
-    .botao:disabled { opacity: .35; cursor: not-allowed; transform: none; box-shadow: none; }
-    .botao.secundario { background: var(--superficie-2); border-color: var(--borda-forte); color: var(--texto); box-shadow: none; }
-    .botao.secundario:hover { background: #1e2623; border-color: #3a4641; }
+    .botao:disabled { opacity: .35; cursor: not-allowed; transform: none; box-shadow: none; filter: none; }
+    .botao.secundario { background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .1); color: var(--texto);
+                        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04); }
+    .botao.secundario:hover { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .16); filter: none; }
     .botao.perigo { background: var(--erro-fundo); border-color: var(--erro-linha); color: var(--erro); box-shadow: none; }
-    .botao.perigo:hover { background: rgba(239, 68, 68, .2); border-color: rgba(239, 68, 68, .55); }
+    .botao.perigo:hover { background: rgba(239, 68, 68, .2); border-color: rgba(239, 68, 68, .55); filter: none; }
     .botao.largo { width: 100%; min-height: 50px; font-size: 1rem; }
     .acoes { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     /* copiar / mandar no WhatsApp: mesma largura, um embaixo do outro no celular e lado a lado no computador */
@@ -139,6 +165,10 @@
     .barra-fixa { position: sticky; bottom: 0; padding: 14px 0; margin-top: 8px; pointer-events: none;
                   background: linear-gradient(to bottom, rgba(9, 12, 11, 0), var(--fundo) 40%); }
     .barra-fixa > * { pointer-events: auto; }
+    /* no celular, a barra de "Salvar" fica logo acima do menu de baixo */
+    @media (max-width: 640px) {
+      .barra-fixa { bottom: calc(var(--dock) + 10px + env(safe-area-inset-bottom)); padding: 16px 0 8px; }
+    }
 
     /* avatar: foto ou círculo colorido com as iniciais */
     .avatar { --tam: 44px; width: var(--tam); height: var(--tam); border-radius: 50%; flex: none; object-fit: cover;
@@ -181,30 +211,33 @@
     .lista-pessoas .nome small { font-weight: 500; color: var(--suave); font-variant-numeric: tabular-nums; }
     /* cada linha tem a sua cor (como um colete): um filete no alto do cartão e um brilho bem leve */
     .faixa-linha { box-shadow: inset 0 3px 0 var(--cor), var(--sombra);
-                   background: linear-gradient(180deg, color-mix(in srgb, var(--cor) 10%, transparent), transparent 110px), var(--superficie); }
+                   background: linear-gradient(180deg, color-mix(in srgb, var(--cor) 12%, transparent), transparent 120px), var(--superficie); }
     .faixa-linha h2 { display: flex; align-items: center; gap: 9px; }
     .faixa-linha h2::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--cor); flex: none;
-                              box-shadow: 0 0 0 3px color-mix(in srgb, var(--cor) 25%, transparent); }
+                              box-shadow: 0 0 0 3px color-mix(in srgb, var(--cor) 25%, transparent), 0 0 12px var(--cor); }
     /* grade de fotos para escolher "quem é você" */
     .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; margin: 16px 0; }
     .jogador { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px;
                padding: 20px 8px 14px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio);
-               color: var(--texto); text-decoration: none; text-align: center;
-               transition: transform .15s, border-color .15s, background-color .15s; }
-    .jogador:hover { border-color: var(--verde-linha); background: #131a17; transform: translateY(-2px); }
+               box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04); color: var(--texto); text-decoration: none; text-align: center;
+               transition: transform .15s, border-color .15s, background-color .15s, box-shadow .15s; }
+    .jogador:hover { border-color: var(--verde-linha); background: #131a17; transform: translateY(-2px);
+                     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 14px 30px -16px rgba(61, 220, 132, .45); }
     .jogador:active { transform: scale(.97); }
     .jogador .nome { font-weight: 600; font-size: .95rem; line-height: 1.2; overflow-wrap: anywhere; }
-    .jogador .selo { position: absolute; top: 9px; right: 9px; width: 22px; height: 22px; border-radius: 50%;
+    /* "já votou": um selinho verde preso no canto da foto */
+    .jogador .selo { position: absolute; top: 76px; left: calc(50% + 17px); width: 22px; height: 22px; border-radius: 50%;
                      display: grid; place-items: center; background: var(--verde); color: var(--sobre-verde); font-size: .72rem;
                      font-weight: 800; box-shadow: 0 0 0 3px var(--superficie); }
     .vazio { text-align: center; padding: 36px 16px; }
-    .vazio > .grande { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 6px; border-radius: 20px;
-                       font-size: 2.2rem; background: var(--superficie-2); border: 1px solid var(--borda-forte); }
+    .vazio > .grande { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 6px; border-radius: 22px;
+                       font-size: 2.2rem; background: var(--superficie-2); border: 1px solid var(--borda-forte);
+                       box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); }
     .vazio h1, .vazio h2 { margin-top: 12px; }
 
     /* barrinha de quem já votou */
-    .progresso { margin: 16px 0 8px; padding: 14px 16px; border: 1px solid var(--borda); border-radius: 14px;
-                 background: var(--superficie); }
+    .progresso { margin: 16px 0 8px; padding: 14px 16px; border: 1px solid var(--borda); border-radius: 16px;
+                 background: var(--superficie); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04); }
     .progresso .texto { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px;
                         font-weight: 600; font-size: .9rem; font-variant-numeric: tabular-nums; }
     .progresso .texto span:last-child { color: var(--verde); }
@@ -231,6 +264,17 @@
   </style>
 </head>
 <body>
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <symbol id="i-avaliar" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+    <symbol id="i-linhas" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-ranking" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
+    <symbol id="i-semana" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol>
+    <symbol id="i-trocas" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol>
+    <symbol id="i-cadastro" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol>
+    <symbol id="i-cadeado" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-olho" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-sair" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  </svg>
   <header>
     <div class="dentro">
       <a class="marca" href="{% url 'votacao:inicio' %}">

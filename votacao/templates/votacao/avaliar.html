@@ -37,9 +37,18 @@
                  background: var(--campo); font-weight: 700; font-size: 1.12rem; color: var(--texto);
                  font-variant-numeric: tabular-nums;
                  transition: background-color .12s, border-color .12s, color .12s, box-shadow .12s, transform .12s; }
-  .escala label:hover span { border-color: var(--verde-linha); background: var(--superficie-2); }
-  .escala input:checked + span { background: var(--verde); border-color: var(--verde); color: var(--sobre-verde);
-                                 transform: scale(1.05); box-shadow: 0 8px 20px -8px rgba(61, 220, 132, .8); }
+  /* cada nota tem a sua cor, do vermelho (1 = horrível) ao verde (10 = neymar prime) */
+  .escala label { --cor: hsl(var(--matiz) 78% 56%); }
+  .escala label:nth-child(1) { --matiz: 0; }   .escala label:nth-child(2) { --matiz: 14; }
+  .escala label:nth-child(3) { --matiz: 26; }  .escala label:nth-child(4) { --matiz: 38; }
+  .escala label:nth-child(5) { --matiz: 48; }  .escala label:nth-child(6) { --matiz: 62; }
+  .escala label:nth-child(7) { --matiz: 82; }  .escala label:nth-child(8) { --matiz: 105; }
+  .escala label:nth-child(9) { --matiz: 135; } .escala label:nth-child(10) { --matiz: 150; }
+  .escala label:hover span { border-color: color-mix(in srgb, var(--cor) 55%, transparent); background: var(--superficie-2); }
+  .escala input:checked + span { background: var(--cor); border-color: var(--cor); color: #0b0f0d;
+                                 transform: scale(1.05);
+                                 box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35),
+                                             0 8px 20px -8px color-mix(in srgb, var(--cor) 85%, transparent); }
   .escala input:focus-visible + span { outline: 2px solid var(--amarelo); outline-offset: 2px; }
 
   /* barra de salvar flutuando sobre a lista, com fundo de vidro */
