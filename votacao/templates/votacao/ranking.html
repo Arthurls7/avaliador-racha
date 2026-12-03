@@ -9,8 +9,10 @@
   .podio { --ouro: #f5c542; --prata: #cbd5e1; --bronze: #d9a06b;
            display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 8px;
            max-width: 420px; margin: 34px auto 14px; }
-  .degrau { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
-  .degrau .foto { position: relative; display: block; }
+  .degrau { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0;
+            color: inherit; text-decoration: none; }
+  .degrau .foto { position: relative; display: block; transition: transform .15s; }
+  .degrau:hover .foto { transform: translateY(-3px); }
   .degrau .avatar { --tam: 54px; }
   .degrau.p1 .avatar { --tam: 70px; box-shadow: 0 0 0 3px var(--fundo), 0 0 0 5px var(--ouro), 0 0 28px rgba(245, 197, 66, .4); }
   .degrau.p2 .avatar { box-shadow: 0 0 0 3px var(--fundo), 0 0 0 5px var(--prata); }
@@ -33,35 +35,56 @@
   .p3 .base { height: 34px; border-color: rgba(217, 160, 107, .3);
               background: linear-gradient(180deg, rgba(217, 160, 107, .24), rgba(217, 160, 107, .02)); }
 
-  .secao h2 { display: flex; align-items: center; gap: 8px; }
-  .secao .subtitulo { margin: -6px 0 8px; }
+  /* tabela de campeonato: um cartão só; cada zona tem a sua faixa colorida na beirada das linhas */
+  .tabela { padding: 0 0 6px; overflow: hidden; }
+  .cabecalho-tabela, .linha-ranking { display: grid; grid-template-columns: 2.3rem 40px minmax(0, 1fr) 56px 2.6rem;
+                                      align-items: center; column-gap: 10px; padding-left: 12px; padding-right: 14px; }
+  .cabecalho-tabela { padding-top: 11px; padding-bottom: 10px; border-bottom: 1px solid var(--borda); font-size: .66rem;
+                      font-weight: 650; letter-spacing: .09em; text-transform: uppercase; color: var(--suave); }
+  .cabecalho-tabela .col-pos { text-align: center; }
+  .cabecalho-tabela .col-jogador { grid-column: 2 / 4; }
+  .cabecalho-tabela .col-mov { text-align: right; }
+  .zona { --zona: rgba(255, 255, 255, .14); }
+  .zona.disputa { --zona: #fb923c; }
+  .zona.rebaixamento { --zona: #ef4444; }
+  .zona + .zona { border-top: 1px solid var(--borda); }
+  .zona h2 { margin: 0; padding: 14px 14px 2px 14px; font-size: .7rem; font-weight: 700; letter-spacing: .09em;
+             text-transform: uppercase; color: var(--suave); }
+  .zona.disputa h2 { color: #fdba74; }
+  .zona.rebaixamento h2 { color: var(--erro); }
+  .zona .subtitulo { margin: 2px 0 4px; padding: 0 14px; font-size: .8rem; }
   .lista-ranking { list-style: none; margin: 0; padding: 0; }
-  .lista-ranking li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--borda); }
-  .lista-ranking li:last-child { border-bottom: 0; }
-  .lista-ranking .pos { width: 2.4rem; flex: none; text-align: center; font-size: 1.05rem; font-weight: 750;
-                        color: var(--suave); font-variant-numeric: tabular-nums; }
-  .lista-ranking .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-  .lista-ranking .nome { overflow-wrap: anywhere; }
-  .lista-ranking .tag { max-width: 100%; white-space: normal; line-height: 1.25; }  /* em tela estreita, a tag quebra em vez de estourar */
-  @media (max-width: 360px) { .lista-ranking li { gap: 8px; } .lista-ranking .pos { width: 2.1rem; } }
-  .nome-linha { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .mov { display: inline-block; padding: 1px 6px; border-radius: 6px; font-size: .72rem; font-weight: 750;
-         font-variant-numeric: tabular-nums; }
-  .mov.sobe { background: var(--verde-fundo); color: var(--verde-claro); }
-  .mov.desce { background: var(--erro-fundo); color: var(--erro); }
-  .mov.igual { background: var(--superficie-2); color: var(--suave); }
-  .disputa { border-color: rgba(251, 146, 60, .35);
-             background: linear-gradient(180deg, rgba(251, 146, 60, .09), transparent 140px), var(--superficie); }
+  .lista-ranking li + li .linha-ranking { box-shadow: inset 0 1px 0 var(--borda); }
+  .linha-ranking { position: relative; min-height: 62px; padding-top: 10px; padding-bottom: 10px; color: inherit;
+                   text-decoration: none; transition: background-color .15s; }
+  .linha-ranking::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--zona); }
+  .linha-ranking:hover { background: rgba(255, 255, 255, .035); }
+  .linha-ranking:focus-visible { outline-offset: -2px; }
+  .linha-ranking .pos { text-align: center; font-size: 1rem; font-weight: 750; color: var(--suave);
+                        font-variant-numeric: tabular-nums; }
   /* zona de rebaixamento: como na tabela do campeonato, a posição fica num quadradinho vermelho */
-  .rebaixamento { border-color: var(--erro-linha);
-                  background: linear-gradient(180deg, rgba(239, 68, 68, .09), transparent 140px), var(--superficie); }
-  .rebaixamento h2 { color: var(--erro); }
-  .rebaixamento .lista-ranking .pos { padding: 4px 0; border-radius: 8px; background: #dc2626; color: #fff; font-size: .95rem;
+  .rebaixamento .linha-ranking .pos { padding: 3px 0; border-radius: 8px; background: #dc2626; color: #fff; font-size: .9rem;
                                       box-shadow: 0 6px 16px -6px rgba(220, 38, 38, .7); }
+  .linha-ranking .avatar { --tam: 40px; }
+  .linha-ranking .info { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .linha-ranking .nome { font-weight: 650; overflow-wrap: anywhere; line-height: 1.2; }
+  .linha-ranking .tag { max-width: 100%; white-space: normal; line-height: 1.25; }  /* em tela estreita, a tag quebra em vez de estourar */
+  /* tendência: as últimas posições, em cinza, com a de agora em verde (quanto mais alto, melhor) */
+  .tendencia svg { display: block; overflow: visible; }
+  .tendencia path { fill: none; stroke: var(--suave); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .tendencia circle { fill: var(--verde); stroke: var(--superficie); stroke-width: 1.5; }
+  .variacao { text-align: right; }
+  @media (max-width: 370px) {
+    .cabecalho-tabela, .linha-ranking { grid-template-columns: 2.1rem 36px minmax(0, 1fr) 2.4rem; column-gap: 8px; }
+    .linha-ranking .avatar { --tam: 36px; }
+    .tendencia, .col-tendencia { display: none; }
+  }
 
   .sem-nota { display: flex; flex-wrap: wrap; gap: 8px; }
-  .sem-nota span { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 999px;
-                   background: var(--superficie-2); border: 1px solid var(--borda-forte); font-weight: 600; font-size: .92rem; }
+  .sem-nota a { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 999px;
+                background: var(--superficie-2); border: 1px solid var(--borda-forte); font-weight: 600; font-size: .92rem;
+                color: inherit; text-decoration: none; transition: border-color .15s; }
+  .sem-nota a:hover { border-color: #3a4641; }
   .legenda-tags summary { cursor: pointer; font-weight: 600; color: var(--verde-claro); }
   .legenda-tags summary::marker { color: var(--suave); }
   .legenda-tags ul { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; font-size: .92rem; }
@@ -75,44 +98,50 @@
 <div class="cabecalho-ranking">
   <h1>🏆 Ranking da galera</h1>
   <p class="suave">Pela média das notas que a galera deu (com 10 notas ou mais, a maior e a menor não contam).
-    Ninguém vê a nota de ninguém. 😉</p>
+    Ninguém vê a nota de ninguém: a sua média só você vê, no seu perfil. 😉</p>
 </div>
 {% include "votacao/_progresso.html" %}
 
 {% if podio %}
   <section class="podio" aria-label="Pódio">
     {% for r in podio %}
-      <div class="degrau p{{ r.posicao }}" data-posicao="{{ r.posicao }}">
+      <a class="degrau p{{ r.posicao }}" href="{% url 'votacao:perfil' r.pessoa.id %}" data-posicao="{{ r.posicao }}">
         <span class="foto">{% if r.posicao == 1 %}<span class="coroa" aria-hidden="true">👑</span>{% endif %}{% include "votacao/_avatar.html" with p=r.pessoa tamanho="grande" %}</span>
         <strong class="nome">{{ r.pessoa.nome }}</strong>
         {% if r.mov %}<span class="mov {{ r.mov.tipo }}" title="{{ r.mov.titulo }}">{{ r.mov.texto }}</span>{% endif %}
         {% if r.mostrar %}<span class="tags">{% for t in r.mostrar|slice:":1" %}<span class="tag {{ t.tipo }}">{{ t.emoji }} {{ t.texto }}</span>{% endfor %}</span>{% endif %}
         <div class="base">{{ r.medalha }}</div>
-      </div>
+      </a>
     {% endfor %}
   </section>
 
-  {% if disputa %}
-    <section class="cartao secao disputa">
-      <h2>🔥 Na briga pelo pódio</h2>
-      <ol class="lista-ranking">{% for r in disputa %}{% include "votacao/_item_ranking.html" %}{% endfor %}</ol>
-    </section>
-  {% endif %}
-
-  {% if resto %}
-    <section class="cartao secao">
-      <h2>⚽ Só o básico</h2>
-      <p class="suave pequeno subtitulo">Toda semana é uma chance nova. Bora subir! 💪</p>
-      <ol class="lista-ranking">{% for r in resto %}{% include "votacao/_item_ranking.html" %}{% endfor %}</ol>
-    </section>
-  {% endif %}
-
-  {% if rebaixamento %}
-    <section class="cartao secao rebaixamento">
-      <h2>🔻 Zona de rebaixamento</h2>
-      <p class="suave pequeno subtitulo">{% if rebaixamento|length == 1 %}O último{% else %}Os {{ rebaixamento|length }} últimos{% endif %} da tabela. Ainda dá tempo de escapar! 😅</p>
-      <ol class="lista-ranking">{% for r in rebaixamento %}{% include "votacao/_item_ranking.html" %}{% endfor %}</ol>
-    </section>
+  {% if disputa or resto or rebaixamento %}
+    {# a tabela do campeonato, do 4º em diante; cada zona é um grupo com a sua faixa de cor #}
+    <div class="cartao tabela">
+      <div class="cabecalho-tabela" aria-hidden="true">
+        <span class="col-pos">#</span><span class="col-jogador">Jogador</span><span class="col-tendencia">Tendência</span><span class="col-mov">+/−</span>
+      </div>
+      {% if disputa %}
+        <section class="zona disputa">
+          <h2>🔥 Na briga pelo pódio</h2>
+          <ol class="lista-ranking">{% for r in disputa %}{% include "votacao/_item_ranking.html" %}{% endfor %}</ol>
+        </section>
+      {% endif %}
+      {% if resto %}
+        <section class="zona meio">
+          <h2>⚽ Só o básico</h2>
+          <p class="suave subtitulo">Toda semana é uma chance nova. Bora subir! 💪</p>
+          <ol class="lista-ranking">{% for r in resto %}{% include "votacao/_item_ranking.html" %}{% endfor %}</ol>
+        </section>
+      {% endif %}
+      {% if rebaixamento %}
+        <section class="zona rebaixamento">
+          <h2>🔻 Zona de rebaixamento</h2>
+          <p class="suave subtitulo">{% if rebaixamento|length == 1 %}O último{% else %}Os {{ rebaixamento|length }} últimos{% endif %} da tabela. Ainda dá tempo de escapar! 😅</p>
+          <ol class="lista-ranking">{% for r in rebaixamento %}{% include "votacao/_item_ranking.html" %}{% endfor %}</ol>
+        </section>
+      {% endif %}
+    </div>
   {% endif %}
 {% else %}
   <div class="cartao vazio">
@@ -126,7 +155,7 @@
   <section class="cartao secao">
     <h2>🌱 Esperando notas</h2>
     <div class="sem-nota">
-      {% for p in sem_nota %}<span>{% include "votacao/_avatar.html" with p=p tamanho="mini" %}{{ p.nome }}</span>{% endfor %}
+      {% for p in sem_nota %}<a href="{% url 'votacao:perfil' p.id %}">{% include "votacao/_avatar.html" with p=p tamanho="mini" %}{{ p.nome }}</a>{% endfor %}
     </div>
   </section>
 {% endif %}

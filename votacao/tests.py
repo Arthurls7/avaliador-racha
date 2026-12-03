@@ -14,6 +14,7 @@ from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 
 from . import armazenamento as arm
+from . import evolucao
 from .destaques import destaques
 from .notas import contadas, ler_nota, na_escala, resultados
 from .sorteio import (GrupoNaoCabe, NaoDeuParaSeparar, RegrasEmConflito, agrupar, diferenca, forcas, sortear, tamanhos,
@@ -256,6 +257,65 @@ class SecoesDoRankingTest(SimpleTestCase):
         self.assertEqual(_secoes_do_ranking(list(range(1, 17)))["rebaixamento"], [13, 14, 15, 16])
         self.assertEqual(_secoes_do_ranking(list(range(1, 6))), {"podio": [1, 2, 3], "disputa": [], "resto": [],
                                                                    "rebaixamento": [4, 5]})
+
+class EvolucaoTest(SimpleTestCase):
+    SEMANAS = [
+        {"data": "2026-11-05T21:00:00-03:00", "ranking": [{"id": "a", "nota": 8.0, "qtd": 3}, {"id": "b", "nota": 6.0, "qtd": 3}]},
+        {"data": "2026-11-12T21:00:00-03:00", "ranking": [{"id": "b", "nota": 7.0, "qtd": 4}, {"id": "c", "nota": 6.0, "qtd": 4},
+                                                          {"id": "a", "nota": 5.5, "qtd": 4}]},
+        {"data": "2026-11-19T21:00:00-03:00", "ranking": [{"id": "b", "nota": 7.0, "qtd": 2}]},  # a "a" ficou sem nota
+    ]
+
+    def pontos(self):
+        return evolucao.trajetoria("a", self.SEMANAS, {"posicao": 1, "total": 4, "nota": 9.0, "qtd": 5})
+
+    def test_trajetoria(self):
+        self.assertEqual([(p["rotulo"], p["posicao"], p["total"], p["fechada"]) for p in self.pontos()],
+                         [("05/11", 1, 2, True), ("12/11", 3, 3, True), ("Agora", 1, 4, False)])
+        self.assertEqual(evolucao.trajetoria("a", self.SEMANAS)[-1]["rotulo"], "12/11")  # sem nota agora, sem "Agora"
+        self.assertEqual(evolucao.trajetoria("z", self.SEMANAS), [])
+
+    def test_numeros_de_posicao(self):
+        n = evolucao.numeros_posicao(self.pontos())
+        self.assertEqual(n["atual"]["posicao"], 1)
+        self.assertEqual(n["vs_semana"], {"tipo": "bom", "texto": "▲2"})  # era 3º na última semana em que teve nota
+        self.assertEqual((n["melhor"]["posicao"], n["melhor"]["quando"]), (1, "agora"))  # empate: vale a mais recente
+        self.assertEqual((n["podios"], n["semanas"]), (2, 2))  # 1º e 3º (de 3): os dois no pódio
+        self.assertEqual(n["primeira"]["quando"], "semana de 05/11")
+        self.assertEqual(n["vs_primeira"], {"tipo": "igual", "texto": "="})
+        caiu = evolucao.numeros_posicao(evolucao.trajetoria("b", self.SEMANAS, {"posicao": 4, "total": 4}))
+        self.assertEqual(caiu["vs_semana"], {"tipo": "ruim", "texto": "▼3"})
+        self.assertEqual(caiu["melhor"]["quando"], "semana de 19/11")
+        self.assertEqual((caiu["podios"], caiu["vs_primeira"]["texto"]), (3, "▼2"))
+        # um ponto só: nada para comparar
+        so_agora = evolucao.numeros_posicao(evolucao.trajetoria("c", [], {"posicao": 2, "total": 3}))
+        self.assertEqual((so_agora["vs_semana"], so_agora["primeira"], so_agora["vs_primeira"]), (None, None, None))
+        self.assertEqual((so_agora["podios"], so_agora["semanas"]), (0, 0))
+
+    def test_numeros_de_media(self):
+        n = evolucao.numeros_media(self.pontos())
+        self.assertEqual(n["atual_fmt"], "9,00")
+        self.assertEqual(n["vs_semana"], {"tipo": "bom", "texto": "▲ +3,50"})
+        self.assertEqual((n["melhor"]["nota_fmt"], n["melhor"]["quando"]), ("9,00", "agora"))
+        self.assertEqual((n["primeira"]["nota_fmt"], n["primeira"]["quando"]), ("8,00", "semana de 05/11"))
+        self.assertEqual(n["vs_primeira"]["texto"], "▲ +1,00")
+        self.assertEqual(evolucao.delta_nota(-0.2), {"tipo": "ruim", "texto": "▼ −0,20"})
+        self.assertEqual(evolucao.delta_nota(0.004)["tipo"], "igual")
+        sem_nota_agora = evolucao.numeros_media(evolucao.trajetoria("a", self.SEMANAS))
+        self.assertEqual((sem_nota_agora["atual"], sem_nota_agora["vs_semana"]), (None, None))
+        self.assertEqual(sem_nota_agora["melhor"]["quando"], "semana de 05/11")
+
+    def test_tendencia(self):
+        t = evolucao.tendencia(self.pontos())
+        # 1º no alto (y = 3), último embaixo (y = 19), pela posição relativa de cada semana; números com ponto
+        self.assertEqual(t["d"], "M3.0,3.0 L28.0,19.0 L53.0,3.0")
+        self.assertEqual((t["x"], t["y"]), ("53.0", "3.0"))
+        self.assertEqual(t["rotulo"], "Posições: 1º (05/11), 3º (12/11), 1º (agora)")
+        self.assertIsNone(evolucao.tendencia(self.pontos()[:1]))
+        self.assertIn("3.0", evolucao.tendencia(evolucao.trajetoria("b", self.SEMANAS))["d"])  # semana com 1 pessoa
+        # só as últimas semanas
+        dez = [{"rotulo": str(i), "posicao": i, "total": 10, "fechada": True} for i in range(1, 11)]
+        self.assertTrue(evolucao.tendencia(dez)["rotulo"].startswith("Posições: 3º (3), 4º (4)"))
 
 
 class FluxoTest(SimpleTestCase):
@@ -754,6 +814,98 @@ class FluxoTest(SimpleTestCase):
         self.assertEqual(ranking.count("🏮 Pior do racha"), 1)  # a Eva, a última
         self.assertContains(resposta, "📚 Pódios anteriores")
         self.assertContains(resposta, "🥇 Bruno · 🥈 Caio · 🥉 Davi")
+
+    # ---------- perfil ----------
+
+    def perfil(self, pessoa_id):
+        return self.client.get(reverse("votacao:perfil", args=[pessoa_id]))
+
+    def dados_do_grafico(self, resposta):
+        return json.loads(re.search(r'id="dados-grafico"[^>]*>(.*?)</script>', resposta.content.decode(), re.S).group(1))
+
+    def test_perfil_publico_sem_media(self):
+        arm.salvar_avaliacao("ana", {"escala": 10, "notas": {"bruno": 9, "caio": 6, "davi": 3}})
+        arm.salvar_avaliacao("bruno", {"escala": 10, "notas": {"ana": 7}})
+        resposta = self.perfil("bruno")
+        self.assertContains(resposta, "<strong>1º</strong> de 4 no ranking")
+        self.assertContains(resposta, "👑 Craque da galera")
+        self.assertContains(resposta, "🔒 A média só aparece para a própria pessoa e para o organizador.")
+        self.assertContains(resposta, reverse("votacao:entrar", args=["bruno"]) + "?para=perfil")
+        for escondido in ["9,00", "Sua média", "Melhor média"]:
+            self.assertNotContains(resposta, escondido)
+        # nem nos dados do gráfico: só as posições saem do servidor
+        self.assertEqual(self.dados_do_grafico(resposta),
+                         {"posicao": [{"rotulo": "Agora", "valor": 1, "total": 4, "texto": "1º", "detalhe": "de 4"}]})
+
+    def test_perfil_mostra_a_media_so_para_a_pessoa_e_o_organizador(self):
+        arm.salvar_avaliacao("ana", {"escala": 10, "notas": {"bruno": 9, "caio": 6, "davi": 3}})
+        arm.salvar_avaliacao("bruno", {"escala": 10, "notas": {"ana": 7}})
+        self.logar("bruno")
+        self.assertContains(self.client.get(reverse("votacao:inicio")), reverse("votacao:perfil", args=["bruno"]))
+        resposta = self.perfil("bruno")
+        self.assertContains(resposta, "Sua média")
+        self.assertContains(resposta, '<div class="valor-grande">9,00</div>', html=True)
+        self.assertContains(resposta, "1 nota recebida.")
+        self.assertNotContains(resposta, "🔒 A média só aparece")
+        self.assertEqual(set(self.dados_do_grafico(resposta)), {"posicao", "media"})
+        # conectado como Bruno, a média da Ana continua escondida
+        resposta = self.perfil("ana")
+        self.assertNotContains(resposta, "7,00")
+        self.assertContains(resposta, "🔒 A média só aparece")
+        # o organizador vê a de todo mundo (e o painel leva ao perfil de cada um)
+        self.client = self.client_class()
+        self.entrar()
+        self.assertContains(self.client.get(reverse("votacao:painel")), f'href="{reverse("votacao:perfil", args=["ana"])}"')
+        resposta = self.perfil("ana")
+        self.assertContains(resposta, "Média de Ana")
+        self.assertContains(resposta, '<div class="valor-grande">7,00</div>', html=True)
+
+    def test_perfil_numeros_de_melhoria(self):
+        self.entrar()
+        arm.salvar_avaliacao("ana", {"escala": 10, "notas": {"bruno": 9, "caio": 6, "davi": 3}})
+        arm.salvar_avaliacao("bruno", {"escala": 10, "notas": {"ana": 2}})
+        with mock.patch.object(arm, "agora", return_value="2026-11-26T21:00:00-03:00"):
+            self.client.post(reverse("votacao:painel_fechar_semana"), {"zerar": "on"})
+        # semana fechada: Bruno, Caio, Davi, Ana. Agora o Davi passa todo mundo: Davi, Ana, Bruno, Caio.
+        arm.salvar_avaliacao("ana", {"escala": 10, "notas": {"bruno": 5, "caio": 4, "davi": 10}})
+        arm.salvar_avaliacao("bruno", {"escala": 10, "notas": {"ana": 8}})
+        resposta = self.perfil("davi")  # o organizador vê tudo
+        posicao, media = resposta.context["posicao"], resposta.context["media"]
+        self.assertEqual(posicao["vs_semana"]["texto"], "▲2")
+        self.assertEqual((posicao["melhor"]["posicao"], posicao["melhor"]["quando"]), (1, "agora"))
+        self.assertEqual((posicao["podios"], posicao["semanas"]), (1, 1))
+        self.assertEqual(media["vs_semana"]["texto"], "▲ +7,00")
+        self.assertContains(resposta, "Era 3º na semana de 26/11")
+        self.assertContains(resposta, "Era 3,00 na semana de 26/11")
+        self.assertContains(resposta, '<td>26/11</td><td>3º de 4</td><td class="num">3,00</td><td class="num">1</td>')
+        # para os outros: a evolução da posição, sem a média
+        self.client = self.client_class()
+        resposta = self.perfil("davi")
+        self.assertContains(resposta, "<td>26/11</td><td>3º de 4</td></tr>")
+        self.assertContains(resposta, "Era 3º na semana de 26/11")
+        for escondido in ["10,00", "3,00", "+7,00"]:
+            self.assertNotContains(resposta, escondido)
+        # no ranking, cada linha leva ao perfil e mostra a tendência (só posições)
+        resposta = self.client.get(reverse("votacao:ranking"))
+        for pid in ["ana", "bruno", "caio", "davi"]:
+            self.assertContains(resposta, f'href="{reverse("votacao:perfil", args=[pid])}"')
+        self.assertContains(resposta, 'aria-label="Posições: 2º (26/11), 4º (agora)"')  # o Caio, fora do pódio
+
+    def test_perfil_sem_nota_e_fora_do_cadastro(self):
+        resposta = self.perfil("ana")
+        self.assertContains(resposta, "Ainda sem nota nesta semana")
+        self.assertContains(resposta, "Ainda sem histórico")
+        self.assertNotContains(resposta, 'id="grafico"')
+        self.assertRedirects(self.perfil("ninguem"), reverse("votacao:ranking"))
+        arm.definir_ativo("ana", False)
+        self.assertRedirects(self.perfil("ana"), reverse("votacao:ranking"))
+
+    def test_entrar_para_ver_o_perfil(self):
+        url = reverse("votacao:entrar", args=["ana"]) + "?para=perfil"
+        self.assertContains(self.client.get(url), "para ver a sua média")
+        destino = reverse("votacao:perfil", args=["ana"])
+        self.assertRedirects(self.client.post(url, {"senha": self.senha("ana")}), destino, fetch_redirect_response=False)
+        self.assertRedirects(self.client.get(url), destino, fetch_redirect_response=False)  # já conectada: vai direto
 
     def test_destaques(self):
         def linha(pid, recebidas):

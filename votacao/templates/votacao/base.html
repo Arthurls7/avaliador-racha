@@ -260,6 +260,12 @@
     .tag.lanterna { background: rgba(239, 68, 68, .14); color: #fca5a5; box-shadow: inset 0 0 0 1px rgba(239, 68, 68, .26); }
     .tag.doce { background: rgba(236, 72, 153, .14); color: #f9a8d4; box-shadow: inset 0 0 0 1px rgba(236, 72, 153, .26); }
     .tag.suave { color: var(--suave); }
+    /* quanto subiu ou desceu desde a última semana (ranking e perfil) */
+    .mov { display: inline-block; padding: 1px 6px; border-radius: 6px; font-size: .72rem; font-weight: 750;
+           font-variant-numeric: tabular-nums; }
+    .mov.sobe { background: var(--verde-fundo); color: var(--verde-claro); }
+    .mov.desce { background: var(--erro-fundo); color: var(--erro); }
+    .mov.igual { background: var(--superficie-2); color: var(--suave); }
     {% block estilo %}{% endblock %}
   </style>
 </head>

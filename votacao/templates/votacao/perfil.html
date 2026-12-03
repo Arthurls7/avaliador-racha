@@ -1,0 +1,324 @@
+{% extends "votacao/base.html" %}
+{% block titulo %}{{ pessoa.nome }}{% endblock %}
+{% block estilo %}
+  .perfil-topo { display: flex; align-items: center; gap: 18px; margin: 18px 0 10px; }
+  .perfil-topo .avatar { --tam: 92px; box-shadow: 0 0 0 4px var(--fundo), 0 0 0 5px var(--verde-linha),
+                                                  0 14px 40px -10px rgba(61, 220, 132, .35); }
+  .perfil-topo .quem { min-width: 0; }
+  .perfil-topo h1 { margin: 0 0 4px; overflow-wrap: anywhere; }
+  .perfil-topo .onde { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; }
+  .perfil-topo .onde strong { color: var(--texto); font-size: 1.05rem; }
+
+  /* a média: o número principal da página (só para a própria pessoa e o organizador) */
+  .placar { padding: 20px; border-color: rgba(61, 220, 132, .22);
+            background: radial-gradient(120% 120% at 0% 0%, rgba(61, 220, 132, .12), transparent 60%), var(--superficie); }
+  .placar .rotulo { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 10px; flex-wrap: wrap;
+                    font-size: .85rem; font-weight: 600; color: var(--suave); }
+  .placar .rotulo small { font-size: .75rem; font-weight: 500; }
+  .placar .valor-grande { font-size: 3.4rem; font-weight: 750; letter-spacing: -.04em; line-height: 1; margin: 12px 0 10px; }
+  .placar .comparacao { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .85rem; color: var(--suave); }
+  .placar p { margin: 12px 0 0; }
+
+  .delta { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: .78rem; font-weight: 700;
+           white-space: nowrap; }
+  .delta.bom { background: var(--verde-fundo); color: var(--verde-claro); }
+  .delta.ruim { background: var(--erro-fundo); color: var(--erro); }
+  .delta.igual { background: var(--superficie-2); color: var(--suave); }
+  .delta.grande { font-size: 1.25rem; padding: 2px 10px; letter-spacing: -.01em; }
+
+  /* números de melhoria */
+  .numeros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+  @media (min-width: 641px) {
+    .numeros { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .numeros.com-media { grid-template-columns: repeat(3, minmax(0, 1fr)); }  /* 6 números: 2 linhas de 3 */
+  }
+  .numero { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 16px;
+            background: var(--superficie); border: 1px solid var(--borda); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04); }
+  .numero.privado { border-color: rgba(61, 220, 132, .2); }
+  .numero .rotulo { font-size: .78rem; font-weight: 600; color: var(--suave); }
+  .numero .valor { font-size: 1.55rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+  .numero .valor small { font-size: .82rem; font-weight: 600; letter-spacing: 0; color: var(--suave); }
+  .numero .detalhe { font-size: .78rem; line-height: 1.35; color: var(--suave); }
+
+  /* gráfico da evolução */
+  .evolucao .topo-grafico { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .evolucao h2 { margin: 0; }
+  .alternar { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: var(--campo); border: 1px solid var(--borda); }
+  .alternar button { padding: 5px 12px; border: 0; border-radius: 8px; background: none; color: var(--suave); font: inherit;
+                     font-size: .82rem; font-weight: 600; cursor: pointer; }
+  .alternar button[aria-pressed="true"] { background: var(--superficie-2); color: var(--texto); box-shadow: inset 0 0 0 1px var(--borda-forte); }
+  #legenda-grafico { margin: 6px 0 12px; }
+  .grafico { position: relative; min-height: 220px; border-radius: 10px; }
+  .grafico svg { display: block; overflow: visible; touch-action: pan-y; }
+  .grafico .grade { stroke: var(--borda); stroke-width: 1; shape-rendering: crispEdges; }
+  .grafico .eixo { fill: var(--suave); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .grafico .area { fill: var(--verde); fill-opacity: .1; }
+  .grafico .linha { fill: none; stroke: var(--verde); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .grafico .marca, .grafico .realce { fill: var(--verde); stroke: var(--superficie); stroke-width: 2; }
+  .grafico .rotulo-fim { fill: var(--texto); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .grafico .mira { stroke: var(--borda-forte); stroke-width: 1; }
+  .dica { position: absolute; z-index: 2; pointer-events: none; padding: 7px 10px; border-radius: 10px; white-space: nowrap;
+          background: var(--superficie-2); border: 1px solid var(--borda-forte); box-shadow: 0 10px 24px -8px rgba(0, 0, 0, .7); }
+  .dica strong { display: block; font-size: .95rem; }
+  .dica span { font-size: .75rem; color: var(--suave); }
+  .sem-grafico { margin: 0; padding: 36px 0; text-align: center; }
+  .tabela-grafico { margin-top: 12px; }
+  .tabela-grafico summary { cursor: pointer; font-size: .85rem; font-weight: 600; color: var(--verde-claro); }
+  .tabela-grafico table { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; }
+  .tabela-grafico th, .tabela-grafico td { padding: 7px 4px; text-align: left; border-bottom: 1px solid var(--borda); }
+  .tabela-grafico tr:last-child td { border-bottom: 0; }
+  .tabela-grafico th { font-size: .68rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+  .tabela-grafico .num { text-align: right; }
+{% endblock %}
+{% block menu %}{% include "votacao/_menu_publico.html" with aba="ranking" %}{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="{% url 'votacao:ranking' %}">← Ranking</a>
+
+<section class="perfil-topo">
+  {% include "votacao/_avatar.html" with p=pessoa tamanho="grande" %}
+  <div class="quem">
+    <h1>{{ pessoa.nome }}</h1>
+    <p class="onde suave">
+      {% if no_ranking %}<span><strong>{{ no_ranking.posicao }}º</strong> de {{ total }} no ranking</span>
+        {% if no_ranking.mov %}<span class="mov {{ no_ranking.mov.tipo }}" title="{{ no_ranking.mov.titulo }}">{{ no_ranking.mov.texto }}</span>{% endif %}
+      {% else %}Ainda sem nota nesta semana{% endif %}
+    </p>
+    {% if no_ranking.tags %}<div class="tags">{% for t in no_ranking.tags %}<span class="tag {{ t.tipo }}">{{ t.emoji }} {{ t.texto }}</span>{% endfor %}</div>{% endif %}
+  </div>
+</section>
+
+{% if pode_ver_media %}
+  <section class="cartao placar">
+    <div class="rotulo"><span>{% if e_voce %}Sua média{% else %}Média de {{ pessoa.nome }}{% endif %}</span>
+      <small>🔒 só {% if e_voce %}você{% else %}a pessoa{% endif %} e o organizador veem</small></div>
+    {% if media.atual %}
+      <div class="valor-grande">{{ media.atual_fmt }}</div>
+      <div class="comparacao">{% if media.vs_semana %}<span class="delta {{ media.vs_semana.tipo }}">{{ media.vs_semana.texto }}</span> desde a semana passada{% else %}Primeira semana com nota: ainda não dá para comparar.{% endif %}</div>
+      <p class="suave pequeno">{{ qtd }} nota{{ qtd|pluralize }} recebida{{ qtd|pluralize }}. De 1 a 10; com 10 notas ou mais, a maior e a menor ficam de fora.</p>
+    {% else %}
+      <div class="valor-grande">—</div>
+      <p class="suave pequeno">Ninguém deu nota ainda.</p>
+    {% endif %}
+  </section>
+{% else %}
+  <div class="msg info">🔒 A média só aparece para a própria pessoa e para o organizador.
+    É você, {{ pessoa.nome }}? <a href="{% url 'votacao:entrar' pessoa.id %}?para=perfil">Entre com a sua senha</a> para ver a sua.</div>
+{% endif %}
+
+{% if tabela %}
+  <div class="numeros{% if media %} com-media{% endif %}">
+    <div class="numero">
+      <span class="rotulo">Posição agora</span>
+      <span class="valor">{% if posicao.atual %}{{ posicao.atual.posicao }}º <small>de {{ posicao.atual.total }}</small>{% else %}—{% endif %}</span>
+      <span class="detalhe">{% if posicao.vs_semana %}<span class="delta {{ posicao.vs_semana.tipo }}">{{ posicao.vs_semana.texto }}</span> desde a semana passada{% else %}Sem semana anterior para comparar{% endif %}</span>
+    </div>
+    <div class="numero">
+      <span class="rotulo">Melhor posição</span>
+      <span class="valor">{{ posicao.melhor.posicao }}º</span>
+      <span class="detalhe">{{ posicao.melhor.quando|capfirst }}</span>
+    </div>
+    <div class="numero">
+      <span class="rotulo">Semanas no pódio</span>
+      <span class="valor">{{ posicao.podios }} <small>de {{ posicao.semanas }}</small></span>
+      <span class="detalhe">Semana{{ posicao.semanas|pluralize }} fechada{{ posicao.semanas|pluralize }} no histórico</span>
+    </div>
+    <div class="numero">
+      <span class="rotulo">Desde a primeira semana</span>
+      {% if posicao.vs_primeira %}
+        <span class="valor"><span class="delta grande {{ posicao.vs_primeira.tipo }}">{{ posicao.vs_primeira.texto }}</span></span>
+        <span class="detalhe">Era {{ posicao.primeira.posicao }}º na {{ posicao.primeira.quando }}</span>
+      {% else %}
+        <span class="valor">—</span><span class="detalhe">Aparece a partir da segunda semana</span>
+      {% endif %}
+    </div>
+    {% if media %}
+      <div class="numero privado">
+        <span class="rotulo">🔒 Melhor média</span>
+        <span class="valor">{{ media.melhor.nota_fmt|default:"—" }}</span>
+        <span class="detalhe">{% if media.melhor %}{{ media.melhor.quando|capfirst }}{% endif %}</span>
+      </div>
+      <div class="numero privado">
+        <span class="rotulo">🔒 Média desde a primeira semana</span>
+        {% if media.vs_primeira %}
+          <span class="valor"><span class="delta grande {{ media.vs_primeira.tipo }}">{{ media.vs_primeira.texto }}</span></span>
+          <span class="detalhe">Era {{ media.primeira.nota_fmt }} na {{ media.primeira.quando }}</span>
+        {% else %}
+          <span class="valor">—</span><span class="detalhe">Aparece a partir da segunda semana</span>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  <section class="cartao evolucao">
+    <div class="topo-grafico">
+      <h2>📈 Evolução</h2>
+      {% if grafico.media %}
+        <div class="alternar" role="group" aria-label="O que mostrar no gráfico">
+          <button type="button" data-serie="media" aria-pressed="true">Média</button>
+          <button type="button" data-serie="posicao" aria-pressed="false">Posição</button>
+        </div>
+      {% endif %}
+    </div>
+    <p class="suave pequeno" id="legenda-grafico"></p>
+    <div class="grafico" id="grafico" tabindex="0" role="group"
+         aria-label="Evolução semana a semana. Use as setas para passar pelas semanas; os números também estão na tabela abaixo."></div>
+    <details class="tabela-grafico">
+      <summary>Ver em tabela</summary>
+      <table>
+        <thead><tr><th>Semana</th><th>Posição</th>{% if pode_ver_media %}<th class="num">Média</th><th class="num">Notas</th>{% endif %}</tr></thead>
+        <tbody>
+          {% for l in tabela %}
+            <tr><td>{{ l.rotulo }}</td><td>{{ l.posicao }}</td>{% if pode_ver_media %}<td class="num">{{ l.media }}</td><td class="num">{{ l.qtd|default:"—" }}</td>{% endif %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </details>
+  </section>
+  {{ grafico|json_script:"dados-grafico" }}
+{% else %}
+  <div class="cartao vazio">
+    <div class="grande">🌱</div>
+    <h2>Ainda sem histórico</h2>
+    <p class="suave">Quando {{ pessoa.nome }} receber notas, a posição e a evolução aparecem aqui.</p>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}{% if tabela %}
+<script>
+// Gráfico de linha da evolução (média ou posição), desenhado na largura da tela e redesenhado quando ela muda.
+// Passe o dedo ou o mouse para ver cada semana (ou use as setas do teclado); os mesmos números estão na tabela.
+(function () {
+  const caixa = document.getElementById("grafico");
+  if (!caixa) return;
+  const dados = JSON.parse(document.getElementById("dados-grafico").textContent);
+  const legenda = document.getElementById("legenda-grafico");
+  const botoes = [...document.querySelectorAll(".alternar button")];
+  const NS = "http://www.w3.org/2000/svg";
+  const TITULOS = {
+    media: "Média semana a semana (de 1 a 10)",
+    posicao: "Posição no ranking semana a semana (1º no alto)",
+  };
+  let serie = dados.media ? "media" : "posicao";
+  let largura = 0;
+
+  function svgEl(nome, attrs, pai) {
+    const e = document.createElementNS(NS, nome);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    pai.appendChild(e);
+    return e;
+  }
+  // passo "redondo" (1, 2 ou 5 vezes uma potência de 10) para umas 4 linhas de grade
+  function passoRedondo(faixa) {
+    const bruto = faixa / 4, pot = 10 ** Math.floor(Math.log10(bruto));
+    return [1, 2, 5, 10].map(m => m * pot).find(p => p >= bruto);
+  }
+
+  function desenhar() {
+    const pontos = dados[serie];
+    legenda.textContent = TITULOS[serie];
+    caixa.replaceChildren();
+    if (pontos.length < 2) {
+      const aviso = document.createElement("p");
+      aviso.className = "suave pequeno sem-grafico";
+      aviso.textContent = "O gráfico aparece quando houver mais de uma semana com nota.";
+      caixa.append(aviso);
+      return;
+    }
+    const posicao = serie === "posicao";
+    const L = caixa.clientWidth, A = 220, m = { e: 34, d: 48, t: 18, b: 30 };
+    const n = pontos.length, larg = L - m.e - m.d, alt = A - m.t - m.b;
+    const valores = pontos.map(p => p.valor);
+    let min, max;
+    if (posicao) { min = 1; max = Math.max(2, ...pontos.map(p => p.total)); }
+    else { min = Math.max(1, Math.floor(Math.min(...valores)) - 1); max = Math.min(10, Math.ceil(Math.max(...valores)) + 1); }
+    const x = i => m.e + i * larg / (n - 1);
+    // posição: 1º no alto; média: maior no alto
+    const y = v => m.t + (posicao ? (v - min) : (max - v)) / (max - min) * alt;
+    const svg = svgEl("svg", { width: L, height: A, viewBox: `0 0 ${L} ${A}`, "aria-hidden": "true" }, caixa);
+
+    const passo = posicao ? Math.max(1, passoRedondo(max - min)) : passoRedondo(max - min);
+    const marcas = [];
+    for (let v = Math.ceil(min / passo) * passo; v <= max + 1e-9; v += passo) marcas.push(+v.toFixed(2));
+    if (posicao && marcas[0] !== 1) marcas.unshift(1);
+    for (const v of marcas) {
+      svgEl("line", { class: "grade", x1: m.e, x2: L - m.d, y1: y(v), y2: y(v) }, svg);
+      svgEl("text", { class: "eixo", x: m.e - 8, y: y(v) + 4, "text-anchor": "end" }, svg)
+        .textContent = posicao ? `${v}º` : String(v).replace(".", ",");
+    }
+    // datas embaixo: todas se couberem; senão, de tantas em tantas (a última sempre)
+    const cada = Math.max(1, Math.ceil(46 / (larg / (n - 1))));
+    pontos.forEach((p, i) => {
+      const ultima = i === n - 1;
+      if (!ultima && (i % cada !== 0 || n - 1 - i < cada)) return;
+      svgEl("text", { class: "eixo", x: x(i), y: A - 8, "text-anchor": "middle" }, svg).textContent = p.rotulo;
+    });
+
+    const caminho = pontos.map((p, i) => `${i ? "L" : "M"}${x(i)},${y(p.valor)}`).join(" ");
+    svgEl("path", { class: "area", d: `${caminho} L${x(n - 1)},${A - m.b} L${x(0)},${A - m.b} Z` }, svg);
+    svgEl("path", { class: "linha", d: caminho }, svg);
+    if (n <= 16) pontos.forEach((p, i) => svgEl("circle", { class: "marca", cx: x(i), cy: y(p.valor), r: 4 }, svg));
+    const fim = pontos[n - 1];
+    svgEl("text", { class: "rotulo-fim", x: x(n - 1) + 10, y: y(fim.valor) + 4 }, svg).textContent = fim.texto;
+
+    // mira (linha vertical) + ponto em destaque + balãozinho com o valor
+    const mira = svgEl("line", { class: "mira", y1: m.t - 8, y2: A - m.b, visibility: "hidden" }, svg);
+    const realce = svgEl("circle", { class: "realce", r: 6, visibility: "hidden" }, svg);
+    const dica = document.createElement("div");
+    const forte = document.createElement("strong"), sub = document.createElement("span");
+    dica.className = "dica";
+    dica.hidden = true;
+    dica.setAttribute("aria-live", "polite");
+    dica.append(forte, sub);
+    caixa.append(dica);
+    let atual = null;
+
+    function mostrar(i) {
+      atual = i;
+      const p = pontos[i], px = x(i), py = y(p.valor);
+      for (const [k, v] of [["x1", px], ["x2", px]]) mira.setAttribute(k, v);
+      realce.setAttribute("cx", px);
+      realce.setAttribute("cy", py);
+      mira.setAttribute("visibility", "visible");
+      realce.setAttribute("visibility", "visible");
+      const quando = p.rotulo === "Agora" ? "Agora" : `Semana de ${p.rotulo}`;
+      forte.textContent = posicao ? `${p.texto} ${p.detalhe}` : p.texto;
+      sub.textContent = posicao || !p.detalhe ? quando : `${quando} · ${p.detalhe}`;
+      dica.hidden = false;
+      dica.style.left = `${Math.min(Math.max(px - dica.offsetWidth / 2, 0), L - dica.offsetWidth)}px`;
+      dica.style.top = `${Math.max(py - dica.offsetHeight - 14, 0)}px`;
+    }
+    function esconder() {
+      atual = null;
+      mira.setAttribute("visibility", "hidden");
+      realce.setAttribute("visibility", "hidden");
+      dica.hidden = true;
+    }
+    function noPonteiro(ev) {
+      const i = Math.round((ev.clientX - svg.getBoundingClientRect().left - m.e) / (larg / (n - 1)));
+      mostrar(Math.min(Math.max(i, 0), n - 1));
+    }
+    svg.addEventListener("pointermove", noPonteiro);
+    svg.addEventListener("pointerdown", noPonteiro);
+    svg.addEventListener("pointerleave", ev => { if (ev.pointerType === "mouse") esconder(); });
+    caixa.onkeydown = ev => {
+      const passos = { ArrowLeft: -1, ArrowRight: 1, Home: -n, End: n };
+      if (!(ev.key in passos)) return;
+      ev.preventDefault();
+      mostrar(Math.min(Math.max((atual ?? n - 1) + passos[ev.key], 0), n - 1));
+    };
+    caixa.onfocus = () => { if (caixa.matches(":focus-visible")) mostrar(n - 1); };
+    caixa.onblur = esconder;
+  }
+
+  botoes.forEach(b => b.addEventListener("click", () => {
+    serie = b.dataset.serie;
+    botoes.forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+    desenhar();
+  }));
+  new ResizeObserver(() => {
+    if (caixa.clientWidth !== largura) { largura = caixa.clientWidth; desenhar(); }
+  }).observe(caixa);
+})();
+</script>
+{% endif %}{% endblock %}

@@ -16,7 +16,8 @@
 {% if conectado %}
   <div class="msg info conectado">
     {% include "votacao/_avatar.html" with p=conectado tamanho="mini" %}
-    <span class="texto">Conectado como <strong>{{ conectado.nome }}</strong> neste celular.</span>
+    <span class="texto">Conectado como <strong>{{ conectado.nome }}</strong> neste celular.
+      <a href="{% url 'votacao:perfil' conectado.id %}">Ver meu perfil</a></span>
     <form method="post" action="{% url 'votacao:sair_jogador' %}">
       {% csrf_token %}<button type="submit" class="link">Sair</button>
     </form>

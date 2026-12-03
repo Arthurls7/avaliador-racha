@@ -12,7 +12,7 @@ from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_POST
 
 from . import armazenamento as arm
-from . import trocas
+from . import evolucao, trocas
 from .destaques import ZONA_REBAIXAMENTO, destaques
 from .notas import (ESCALA, NAO_CONHECO, OPCOES_NOTA, escala_nova, formatar, formatar_curto, ler_nota,
                     na_escala, resultados)
@@ -251,8 +251,11 @@ def _secoes_do_ranking(ranking):
             "rebaixamento": ranking[z4:]}
 
 
-def ver_ranking(request):
-    """Pódio, seções e tags; a média de cada um não aparece. Empates já vêm desfeitos por resultados()."""
+def _classificacao():
+    """O ranking de agora, com tags e movimento (o mesmo para a página do ranking e para o perfil).
+
+    `ranking` não leva a média de ninguém (vai para a página pública); quem precisa dela usa `linhas`.
+    """
     todos = [_visual(p) for p in arm.ativos()]  # todo mundo do cadastro (menos os desativados), jogando ou não
     avaliacoes = arm.avaliacoes()
     linhas = resultados(todos, avaliacoes)
@@ -267,7 +270,17 @@ def ver_ranking(request):
     extras = destaques(com_nota, votaram, semanas, dadas, avaliaram)
     ranking = [{"posicao": i, "medalha": MEDALHAS.get(i, ""), "pessoa": linha["pessoa"], **extras[linha["id"]]}
                for i, linha in enumerate(com_nota, start=1)]
-    secoes = _secoes_do_ranking(ranking)
+    for r in ranking:  # a coluna "Tendência": só posições
+        atual = {"posicao": r["posicao"], "total": len(ranking)}
+        r["tendencia"] = evolucao.tendencia(evolucao.trajetoria(r["pessoa"]["id"], semanas, atual))
+    return {"todos": todos, "linhas": linhas, "ranking": ranking, "votaram": votaram, "semanas": semanas}
+
+
+def ver_ranking(request):
+    """Pódio, tabela por zonas e tags; a média de cada um não aparece. Empates já vêm desfeitos por resultados()."""
+    c = _classificacao()
+    todos, linhas, semanas, votaram = c["todos"], c["linhas"], c["semanas"], c["votaram"]
+    secoes = _secoes_do_ranking(c["ranking"])
     podio = secoes["podio"]
     return render(request, "votacao/ranking.html", {
         **secoes,
@@ -281,14 +294,61 @@ def ver_ranking(request):
     })
 
 
+def perfil(request, pessoa_id):
+    """Posição, tags, evolução e números de melhoria de uma pessoa.
+
+    A média (e o gráfico dela) só vai para a própria pessoa, conectada com a senha, e para o organizador:
+    para os outros ela nem sai do servidor.
+    """
+    pessoa = _pessoa_ou_volta(request, pessoa_id)
+    if not pessoa:
+        return redirect("votacao:ranking")
+    e_voce = _logado_como(request, pessoa)
+    pode_ver_media = e_voce or bool(request.session.get("admin"))
+    c = _classificacao()
+    linha = next(l for l in c["linhas"] if l["id"] == pessoa_id)
+    no_ranking = next((r for r in c["ranking"] if r["pessoa"]["id"] == pessoa_id), None)
+    atual = ({"posicao": no_ranking["posicao"], "total": len(c["ranking"]), "nota": linha["nota"], "qtd": linha["qtd"]}
+             if no_ranking else None)
+    pontos = evolucao.trajetoria(pessoa_id, c["semanas"], atual)
+
+    grafico = {"posicao": [{"rotulo": p["rotulo"], "valor": p["posicao"], "total": p["total"],
+                            "texto": f"{p['posicao']}º", "detalhe": f"de {p['total']}"} for p in pontos]}
+    if pode_ver_media:
+        grafico["media"] = [{"rotulo": p["rotulo"], "valor": round(p["nota"], 2), "texto": formatar(p["nota"]),
+                             "detalhe": f"{p['qtd']} nota{'s' if p['qtd'] != 1 else ''}" if p.get("qtd") else ""}
+                            for p in pontos if p.get("nota") is not None]
+    tabela = [{"rotulo": p["rotulo"], "posicao": f"{p['posicao']}º de {p['total']}",
+               "media": formatar(p["nota"]) if pode_ver_media else None, "qtd": p["qtd"]} for p in reversed(pontos)]
+    return render(request, "votacao/perfil.html", {
+        "pessoa": _visual(pessoa),
+        "e_voce": e_voce,
+        "pode_ver_media": pode_ver_media,
+        "no_ranking": no_ranking,
+        "total": len(c["ranking"]),
+        "posicao": evolucao.numeros_posicao(pontos),
+        "media": evolucao.numeros_media(pontos) if pode_ver_media else None,
+        "qtd": linha["qtd"],
+        "grafico": grafico,
+        "tabela": tabela,
+        "aba": "ranking",
+    })
+
+
 def entrar(request, pessoa_id):
-    """Pede a senha de 4 números do jogador (para votar, ou para sugerir troca com ?para=trocar)."""
+    """Pede a senha de 4 números do jogador (para votar; ?para=trocar para sugerir troca; ?para=perfil para ver a média)."""
     jogador = _pessoa_ou_volta(request, pessoa_id)
     if not jogador:
         return redirect("votacao:inicio")
-    # destino depois da senha: só estes dois (nada de endereço vindo de fora)
+    # destino depois da senha: só estes (nada de endereço vindo de fora)
     para_trocar = TROCAS_ATIVAS and request.GET.get("para") == "trocar"
-    destino = reverse("votacao:sugerir_troca") if para_trocar else reverse("votacao:avaliar", args=[pessoa_id])
+    para_perfil = request.GET.get("para") == "perfil"
+    if para_trocar:
+        destino = reverse("votacao:sugerir_troca")
+    elif para_perfil:
+        destino = reverse("votacao:perfil", args=[pessoa_id])
+    else:
+        destino = reverse("votacao:avaliar", args=[pessoa_id])
     if _logado_como(request, jogador):
         return redirect(destino)
 
@@ -313,9 +373,10 @@ def entrar(request, pessoa_id):
                                        if restam else f"Bloqueado por {MINUTOS_BLOQUEIO} minutos.")
     return render(request, "votacao/entrar.html", {
         "pessoa": _visual(jogador), "erro": erro,
-        "objetivo": "para sugerir troca de linha" if para_trocar else "para dar e ver as suas notas",
-        "voltar": reverse("votacao:sugerir_troca") if para_trocar else reverse("votacao:inicio"),
-        "aba": "linhas" if para_trocar else "avaliar",
+        "objetivo": ("para sugerir troca de linha" if para_trocar else "para ver a sua média" if para_perfil
+                     else "para dar e ver as suas notas"),
+        "voltar": destino if para_trocar or para_perfil else reverse("votacao:inicio"),
+        "aba": "linhas" if para_trocar else "ranking" if para_perfil else "avaliar",
     })
 
 

@@ -9,6 +9,8 @@
   .resultado .pos { width: 1.9em; flex: none; text-align: center; font-weight: 750; font-size: 1.02rem; color: var(--suave);
                     font-variant-numeric: tabular-nums; }
   .resultado .info { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; overflow-wrap: anywhere; }
+  .resultado .nome-perfil { font-weight: 700; color: var(--texto); }
+  .resultado .nome-perfil:hover { color: var(--verde-claro); }
   .resultado .nota-final { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2;
                            font-variant-numeric: tabular-nums; }
   .resultado .nota-final strong { font-size: 1.2rem; font-weight: 700; color: var(--verde-claro); }
@@ -43,7 +45,7 @@
           <span class="pos">{% if l.nota is not None %}{% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}º{% endif %}{% endif %}</span>
           {% include "votacao/_avatar.html" with p=l.pessoa tamanho="pequeno" %}
           <span class="info">
-            <strong>{{ l.nome }}</strong>
+            <a class="nome-perfil" href="{% url 'votacao:perfil' l.id %}">{{ l.nome }}</a>
             <span class="suave pequeno">{% if l.votou %}<span class="ok">✓</span> avaliou {{ l.avaliou_data }}{% elif l.avaliou %}ainda não votou nesta semana (valem as notas de {{ l.avaliou_data }}){% else %}ainda não avaliou{% endif %}{% if not l.pessoa.joga %} · não joga esta semana{% endif %}</span>
           </span>
           <span class="nota-final"><strong>{{ l.nota_fmt }}</strong><small>{{ l.qtd }} nota{{ l.qtd|pluralize }}{% if l.descartadas %}, {{ l.descartadas }} fora{% endif %}</small></span>
