@@ -18,6 +18,16 @@
   .placar .valor-grande { font-size: 3.4rem; font-weight: 750; letter-spacing: -.04em; line-height: 1; margin: 12px 0 10px; }
   .placar .comparacao { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .85rem; color: var(--suave); }
   .placar p { margin: 12px 0 0; }
+  /* a maior e a pior nota recebidas, lado a lado embaixo da média */
+  .extremos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; padding-top: 14px;
+              border-top: 1px solid var(--borda); }
+  .extremo { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .extremo .rotulo-extremo { font-size: .8rem; font-weight: 600; color: var(--suave); }
+  .extremo .seta { font-size: .7rem; margin-right: 3px; }
+  .extremo.maior .seta { color: var(--verde-claro); }
+  .extremo.pior .seta { color: var(--erro); }
+  .extremo strong { font-size: 1.7rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+  .extremo small { font-size: .78rem; color: var(--suave); }
 
   .delta { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: .78rem; font-weight: 700;
            white-space: nowrap; }
@@ -94,7 +104,21 @@
     {% if media.atual %}
       <div class="valor-grande">{{ media.atual_fmt }}</div>
       <div class="comparacao">{% if media.vs_semana %}<span class="delta {{ media.vs_semana.tipo }}">{{ media.vs_semana.texto }}</span> desde a semana passada{% else %}Primeira semana com nota: ainda não dá para comparar.{% endif %}</div>
-      <p class="suave pequeno">{{ qtd }} nota{{ qtd|pluralize }} recebida{{ qtd|pluralize }}. De 1 a 10; com 10 notas ou mais, a maior e a menor ficam de fora.</p>
+      {% if extremos %}
+        <div class="extremos">
+          <div class="extremo maior">
+            <span class="rotulo-extremo"><span class="seta" aria-hidden="true">▲</span>{% if e_voce %}Sua maior nota{% else %}Maior nota{% endif %}</span>
+            <strong>{{ extremos.maior.texto }}</strong>
+            <small>recebida {{ extremos.maior.vezes }} vez{{ extremos.maior.vezes|pluralize:"es" }}</small>
+          </div>
+          <div class="extremo pior">
+            <span class="rotulo-extremo"><span class="seta" aria-hidden="true">▼</span>{% if e_voce %}Sua pior nota{% else %}Pior nota{% endif %}</span>
+            <strong>{{ extremos.pior.texto }}</strong>
+            <small>recebida {{ extremos.pior.vezes }} vez{{ extremos.pior.vezes|pluralize:"es" }}</small>
+          </div>
+        </div>
+      {% endif %}
+      <p class="suave pequeno">{{ qtd }} nota{{ qtd|pluralize }} recebida{{ qtd|pluralize }}. De 1 a 10; com 10 notas ou mais, a maior e a menor ficam de fora da média.</p>
     {% else %}
       <div class="valor-grande">—</div>
       <p class="suave pequeno">Ninguém deu nota ainda.</p>

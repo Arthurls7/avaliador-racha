@@ -94,6 +94,17 @@ def formatar(valor):
     return "—" if valor is None else f"{valor:.2f}".replace(".", ",")
 
 
+def extremos(recebidas):
+    """A maior e a menor nota que a pessoa recebeu (e quantas vezes), ou None se não recebeu nenhuma.
+
+    Só o número: nunca quem deu. Vai só para a própria pessoa e para o organizador, como a média.
+    """
+    if not recebidas:
+        return None
+    return {chave: {"texto": formatar_curto(valor), "vezes": recebidas.count(valor)}
+            for chave, valor in (("maior", max(recebidas)), ("pior", min(recebidas)))}
+
+
 def formatar_curto(valor):
     """4.0 -> "4", 2.75 -> "2,75", 3.5 -> "3,5"."""
     return f"{round(valor, 2):g}".replace(".", ",")

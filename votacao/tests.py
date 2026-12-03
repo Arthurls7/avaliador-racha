@@ -16,7 +16,7 @@ from django.urls import reverse
 from . import armazenamento as arm
 from . import evolucao
 from .destaques import destaques
-from .notas import contadas, ler_nota, na_escala, resultados
+from .notas import contadas, extremos, ler_nota, na_escala, resultados
 from .sorteio import (GrupoNaoCabe, NaoDeuParaSeparar, RegrasEmConflito, agrupar, diferenca, forcas, sortear, tamanhos,
                       tamanhos_por_quantidade)
 from .trocas import aplicar, comparar, descrever
@@ -908,6 +908,35 @@ class FluxoTest(SimpleTestCase):
         self.assertRedirects(self.perfil("ninguem"), reverse("votacao:ranking"))
         arm.definir_ativo("ana", False)
         self.assertRedirects(self.perfil("ana"), reverse("votacao:ranking"))
+
+    def test_perfil_maior_e_pior_nota(self):
+        arm.salvar_avaliacao("ana", {"escala": 10, "notas": {"caio": 6}})
+        arm.salvar_avaliacao("bruno", {"escala": 10, "notas": {"caio": 8}})
+        arm.salvar_avaliacao("davi", {"escala": 10, "notas": {"caio": 8}})
+        # para os outros, nem a maior nem a pior nota saem do servidor
+        resposta = self.perfil("caio")
+        self.assertIsNone(resposta.context["extremos"])
+        for rotulo in ["aior nota</span>", "ior nota</span>", 'class="extremos"']:
+            self.assertNotContains(resposta, rotulo)
+        # a própria pessoa vê as duas (só o número e quantas vezes, nunca quem deu)
+        self.logar("caio")
+        resposta = self.perfil("caio")
+        self.assertEqual(resposta.context["extremos"], {"maior": {"texto": "8", "vezes": 2}, "pior": {"texto": "6", "vezes": 1}})
+        self.assertContains(resposta, "Sua maior nota</span>\n            <strong>8</strong>\n            <small>recebida 2 vezes</small>")
+        self.assertContains(resposta, "Sua pior nota</span>\n            <strong>6</strong>\n            <small>recebida 1 vez</small>")
+        # o organizador também
+        self.client = self.client_class()
+        self.entrar()
+        resposta = self.perfil("caio")
+        self.assertContains(resposta, "Maior nota</span>")
+        self.assertContains(resposta, "Pior nota</span>")
+        # sem nota nenhuma: nada de maior e pior
+        self.assertIsNone(self.perfil("ana").context["extremos"])
+
+    def test_extremos(self):
+        self.assertIsNone(extremos([]))
+        self.assertEqual(extremos([7, 10, 3, 10]), {"maior": {"texto": "10", "vezes": 2}, "pior": {"texto": "3", "vezes": 1}})
+        self.assertEqual(extremos([5.5])["maior"]["texto"], "5,5")  # nota convertida da escala antiga
 
     def test_aba_perfil(self):
         arm.salvar_avaliacao("ana", {"escala": 10, "notas": {"bruno": 9, "caio": 6, "davi": 3}})

@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 from . import armazenamento as arm
 from . import evolucao, trocas
 from .destaques import ZONA_REBAIXAMENTO, destaques
-from .notas import (ESCALA, NAO_CONHECO, OPCOES_NOTA, escala_nova, formatar, formatar_curto, ler_nota,
+from .notas import (ESCALA, NAO_CONHECO, OPCOES_NOTA, escala_nova, extremos, formatar, formatar_curto, ler_nota,
                     na_escala, resultados)
 from .sorteio import (GrupoNaoCabe, NaoDeuParaSeparar, RegrasEmConflito, agrupar, diferenca, forcas, sortear,
                       tamanhos, tamanhos_por_quantidade)
@@ -332,6 +332,7 @@ def perfil(request, pessoa_id):
         "total": len(c["ranking"]),
         "posicao": evolucao.numeros_posicao(pontos),
         "media": evolucao.numeros_media(pontos) if pode_ver_media else None,
+        "extremos": extremos(linha["recebidas"]) if pode_ver_media else None,
         "qtd": linha["qtd"],
         "grafico": grafico,
         "tabela": tabela,
