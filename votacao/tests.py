@@ -309,14 +309,14 @@ class EvolucaoTest(SimpleTestCase):
         f = evolucao.forma(self.pontos())
         # 1º -> 3º -> 1º: caiu 2 e subiu 2; o resto fica vazio, à esquerda (a mais recente vem à direita)
         self.assertEqual([p["simbolo"] for p in f["passos"]], ["", "", "", "▼", "▲"])
-        self.assertEqual([p["tipo"] for p in f["passos"]], ["vazio", "vazio", "vazio", "desce", "sobe"])
+        self.assertEqual([p["tipo"] for p in f["passos"]], ["sem-dado", "sem-dado", "sem-dado", "desce", "sobe"])
         self.assertEqual(f["passos"][-1]["titulo"], "Agora: subiu 2 (3º → 1º)")
         self.assertEqual(f["rotulo"], "Últimas semanas: Semana de 12/11: caiu 2 (1º → 3º); Agora: subiu 2 (3º → 1º)")
         manteve = evolucao.forma(evolucao.trajetoria("b", self.SEMANAS))  # 2º, 1º, 1º
         self.assertEqual(manteve["passos"][-1], {"tipo": "igual", "simbolo": "=", "titulo": "Semana de 19/11: manteve o 1º"})
         # um ponto só: nada para comparar
         sozinho = evolucao.forma(self.pontos()[:1])
-        self.assertEqual({p["tipo"] for p in sozinho["passos"]}, {"vazio"})
+        self.assertEqual({p["tipo"] for p in sozinho["passos"]}, {"sem-dado"})
         self.assertEqual(sozinho["rotulo"], "Ainda sem semana anterior para comparar")
         # só as últimas 5
         dez = [{"rotulo": str(i), "posicao": 11 - i, "total": 10, "fechada": True} for i in range(1, 11)]
@@ -897,6 +897,8 @@ class FluxoTest(SimpleTestCase):
         self.assertContains(resposta, "Últimas 5")
         self.assertContains(resposta, '<span class="passo desce" title="Agora: caiu 2 (2º → 4º)">▼</span>')  # o Caio
         self.assertContains(resposta, 'aria-label="Últimas semanas: Agora: caiu 2 (2º → 4º)"')
+        self.assertContains(resposta, '<span class="passo sem-dado"></span>')  # semanas sem dado: bolinha só com contorno
+        self.assertNotContains(resposta, "passo vazio")  # .vazio é a classe do aviso de página vazia (com padding)
 
     def test_perfil_sem_nota_e_fora_do_cadastro(self):
         resposta = self.perfil("ana")

@@ -121,7 +121,7 @@ def forma(pontos, quantas=NA_FORMA):
             passos.append({"tipo": "igual", "simbolo": "=", "titulo": f"{quando}: manteve o {depois['posicao']}º"})
     passos = passos[-quantas:]
     return {
-        "passos": [{"tipo": "vazio", "simbolo": "", "titulo": ""}] * (quantas - len(passos)) + passos,
+        "passos": [{"tipo": "sem-dado", "simbolo": "", "titulo": ""}] * (quantas - len(passos)) + passos,
         "rotulo": ("Últimas semanas: " + "; ".join(p["titulo"] for p in passos)) if passos
                   else "Ainda sem semana anterior para comparar",
     }
